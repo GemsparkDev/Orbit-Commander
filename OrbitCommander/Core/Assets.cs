@@ -165,7 +165,11 @@ public static class Assets
         Add(Core.Sprites.ConstructFighter, Content.Load<Texture2D>("Images/Items/Item_38"));
         Add(Core.Sprites.RealConstructFighter, Content.Load<Texture2D>("Images/Items/Item_38-1"));
 
-        Add(Core.Sprites.PressureIcon, Content.Load<Texture2D>("Images/Items/Debuff_0"));
+        //Debuffs
+        Add(Core.Sprites.PressureIcon, Content.Load<Texture2D>("Images/Debuff_0"));
+        Add(Core.Sprites.ColdIcon, Content.Load<Texture2D>("Images/Debuff_1"));
+        Add(Core.Sprites.HealingIcon, Content.Load<Texture2D>("Images/Debuff_2"));
+        Add(Core.Sprites.BerserkIcon, Content.Load<Texture2D>("Images/Debuff_3"));
 
         //Projectiles
         Add(Core.Sprites.SpiralShot, Content.Load<Texture2D>("Images/Projectile_0"));

@@ -231,6 +231,9 @@ public enum Sprites
     PressedApply,
 
     PressureIcon,
+    ColdIcon,
+    HealingIcon,
+    BerserkIcon,
 
     SmeltIcon,
     RepairIcon,

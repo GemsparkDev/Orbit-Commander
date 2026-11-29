@@ -94,7 +94,7 @@ public class Fire(float _duration, Color _color) : Status(Sprites.Knob)
     public override int FuseChange() => 1;
     public override void Reset() => duration = initialDuration;
 }
-public class Frost(float _duration) : Status(Sprites.Knob)
+public class Frost(float _duration) : Status(Sprites.ColdIcon)
 {
     float initialDuration = _duration;
     float duration = _duration;
@@ -128,7 +128,7 @@ public class Frost(float _duration) : Status(Sprites.Knob)
     public override int SensingChange() => 1;
     public override void Reset() => duration = initialDuration;
 }
-public class Healing(float _duration) : Status(Sprites.Knob)
+public class Healing(float _duration) : Status(Sprites.HealingIcon)
 {
     float initialDuration = _duration;
     float duration = _duration;
@@ -169,7 +169,7 @@ public class Healing(float _duration) : Status(Sprites.Knob)
     public override int ModifyDamage(int _damage) => (int)(_damage * 0.5f);
     public override void Reset() => duration += initialDuration;
 }
-public class Berserk(float _timeLeft) : Status(Sprites.Knob)
+public class Berserk(float _timeLeft) : Status(Sprites.BerserkIcon)
 {
     private bool bonus = false;
     float timeLeft = _timeLeft;
