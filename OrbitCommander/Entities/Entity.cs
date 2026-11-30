@@ -136,7 +136,7 @@ public class Entity : IMissionComponent
         //{
             //return;
         //}
-        var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetNormalizedAcceleration() * 20f);
+        var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetNormalizedAcceleration() * 15f);
         Velocity += targetVector * speed * Engine.DeltaSeconds * 10;
     }
     public Vector2 GetNormalizedAcceleration()
@@ -305,6 +305,10 @@ public class Entity : IMissionComponent
                 Velocity *= Util.FIED(0.05f);
                 AngularVelocity *= Util.FIED(0.1f);
             }
+            else
+            {
+                hasExploded = false;
+            }
             if (GetComponent<Mineable>().MineTime > MathF.Sqrt((float)MaxHealth / 8))
             {
                 isExpired = true;
@@ -318,10 +322,12 @@ public class Entity : IMissionComponent
     }
     public IEnumerable<int> DropItem(Func<Vector2, Vector2, float, Pickup> _action)
     {
+        bool hasDroppedItem = false;
         while (true)
         {
-            if (isExpired)
+            if (isExpired && !hasDroppedItem)
             {
+                hasDroppedItem = true;
                 Engine.SaveGame.CurrentMission.Add(_action(Position, GetNormalizedAcceleration() * 10, AngularVelocity));
             }
             yield return 0;
@@ -329,8 +335,9 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> AvoidNearbyAllies(float strength = 1)
     {
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Entity nearestAlly = Engine.SaveGame.CurrentMission.NearestAlly(this);
             if (nearestAlly != null)
             {
@@ -346,8 +353,9 @@ public class Entity : IMissionComponent
     }
     public IEnumerable<int> AvoidProjectiles(float _strength)
     {
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Entity nearestProjectile = Engine.SaveGame.CurrentMission.NearestProjectile(Position + Vector2.Normalize(Player.Position - Position) * 30, SensingAbility, Team);
             if (nearestProjectile != null)
             {
@@ -372,8 +380,9 @@ public class Entity : IMissionComponent
     IEnumerable<int> FollowNextSegment(Entity parent)
     {
         AddTag(Tags.IsChild);
-        while (Health > 0 && parent != null)
+        while (parent != null)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity = Vector2.Zero;
             if (parent != null)
             {
@@ -2917,8 +2926,9 @@ public class Entity : IMissionComponent
             speed = 7;
         }
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
             Vector2 normalizedAcceleration = GetNormalizedAcceleration();
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
@@ -2953,6 +2963,7 @@ public class Entity : IMissionComponent
             }
             yield return 0;
         }
+        yield return 0;
     }
     public static Entity NewFighter(Vector2 position, Vector2 velocity, float angle, Team _team = Team.Hostile)
     {
@@ -2960,16 +2971,17 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Fighter()).AddBehaviour(enemy.AvoidNearbyAllies()).AddBehaviour(enemy.EnemyDeath()));
         return enemy;
     }
-    IEnumerable<int> Scrapper()
+    IEnumerable<int> Scrapper(Entity _parent)
     {
         EnemyRange.particleVelocity = 60;
         float targetAngle;
         Entity nearestEnemy = null;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
             Vector2 normalizedAcceleration = GetNormalizedAcceleration();
-            if(nearestEnemy == null || nearestEnemy.isExpired)
+            if(nearestEnemy == null || nearestEnemy.isExpired || nearestEnemy.Team != Team.Dead)
             {
                 var entities = Engine.SaveGame.CurrentMission.enemies.Where(x => x.Health <= 0).ToArray();
                 if(entities.Length > 0)
@@ -2977,7 +2989,7 @@ public class Entity : IMissionComponent
                     nearestEnemy = entities[Util.Random.Next(0, entities.Length)];
                 }
             }
-            if (nearestEnemy != null)
+            else
             {
                 Vector2 targetVector = nearestEnemy.Position - Position + (nearestEnemy.Velocity - Velocity) * 8;
                 targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
@@ -2988,25 +3000,41 @@ public class Entity : IMissionComponent
                 }
                 else
                 {
-                    Velocity += normalizedAcceleration * Engine.DeltaSeconds * 60;
-                    nearestEnemy.Mine();
+                    Vector4 c1;
+                    Vector4 c2;
                     var targetDir = Vector2.Normalize(nearestEnemy.Position - Position);
                     float length = (nearestEnemy.Position - Position).Length();
-                    for (float i = 0; i < length; i+=2)
+                    if (_parent == null)
+                    {
+                        nearestEnemy.Mine();
+                        c1 = new Vector4(1, 1, 0, 1);
+                        c2 = new Vector4(1, 0, 0, 0);
+                    }
+                    else
+                    {
+                        GoToPosition(_parent.Position, 4);
+                        nearestEnemy.Position = Position + targetDir * 50;
+                        c1 = new Vector4(0, 0.5f, 1, 1);
+                        c2 = new Vector4(0, 1, 1, 1);
+                    }
+                    for (float i = 0; i < length; i += 2)
                     {
                         float lerp = i / 60;
-                        Vector3 color = new Vector3(1, 1, 0) * (1 - lerp) + new Vector3(1, 0, 0) * lerp;
-                        ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), targetDir * (i + 4f) + Position + new Vector2(targetDir.Y, -targetDir.X) * MathF.Sin(i / 2 - Engine.Time * 5) / 2, Util.ToAngle(targetDir), new Color(color.X, color.Y, color.Z) * (1 - lerp)));
+                        Vector4 color = c1 * (1 - lerp) + c2 * lerp;
+                        ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), targetDir * (i + 4f) + Position + new Vector2(targetDir.Y, -targetDir.X) * MathF.Sin(i / 2 - Engine.Time * 5) / 2, Util.ToAngle(targetDir), new Color(color.X, color.Y, color.Z) * color.W));
                     }
                 }
             }
             yield return 0;
         }
     }
-    public static Entity NewScrapper(Vector2 position, Vector2 velocity, float angle, Team _team = Team.Hostile)
+    public static Entity NewScrapper(Vector2 position, Vector2 velocity, float angle, Team _team = Team.Hostile, Entity _parent = null)
     {
         var enemy = NewEnemy(position, velocity, angle, 15, Assets.Get(Sprites.PlayerGun), _team);
-        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Scrapper()).AddBehaviour(enemy.AvoidNearbyAllies(2)).AddBehaviour(enemy.AvoidProjectiles(1)).AddBehaviour(enemy.EnemyDeath()));
+        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Scrapper(_parent))
+            .AddBehaviour(enemy.AvoidNearbyAllies(2))
+            .AddBehaviour(enemy.AvoidProjectiles(1))
+            .AddBehaviour(enemy.EnemyDeath()));
         return enemy;
     }
     IEnumerable<int> Carrier()
@@ -3015,8 +3043,9 @@ public class Entity : IMissionComponent
         CD = [0, 0];
         EnemyRange.particleVelocity = 500;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             var nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             if (nearestEnemy != null)
             {
@@ -3066,22 +3095,23 @@ public class Entity : IMissionComponent
         CD = [0];
         EnemyRange.particleVelocity = 400;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             var nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             if (nearestEnemy != null)
             {
                 float timeToHit;
                 float prevTimeToHit = 0;
-                Vector2 playerIterativePosition = nearestEnemy.Position;
+                Vector2 iterativePosition = nearestEnemy.Position;
                 Vector2 gravityForce = GetNormalizedAcceleration();
                 for (int i = 0; i < 1; i++)
                 {
-                    timeToHit = MathF.Sqrt(Vector2.DistanceSquared(Position, playerIterativePosition)) / 15;
-                    playerIterativePosition += nearestEnemy.Velocity * (timeToHit - prevTimeToHit);
+                    timeToHit = MathF.Sqrt(Vector2.DistanceSquared(Position, iterativePosition)) / 15;
+                    iterativePosition += nearestEnemy.Velocity * (timeToHit - prevTimeToHit);
                     prevTimeToHit = timeToHit;
                 }
-                Vector2 targetVector = playerIterativePosition - Position;
+                Vector2 targetVector = iterativePosition - Position;
                 targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
                 if (Vector2.DistanceSquared(Position, nearestEnemy.Position) > 400 * 400)
                 {
@@ -3092,9 +3122,13 @@ public class Entity : IMissionComponent
                     Velocity += gravityForce * Engine.DeltaSeconds * 60 * 2;
                     if (CD[0] <= 0 && MathF.Abs(targetAngle - Angle) < 0.1f)
                     {
-                        Engine.SaveGame.CurrentMission.Add(NewAssassinShot(Position, Util.ToUnitVector(Angle) * 15, Angle, 0, Team, damage));
-                        SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Position);
-                        CD[0] = 2.5f;
+                        var p = nearestEnemy as Player;
+                        if(p == null || p.invincibilityCd <= 0)
+                        {
+                            Engine.SaveGame.CurrentMission.Add(NewAssassinShot(Position, Util.ToUnitVector(Angle) * 15, Angle, 0, Team, damage));
+                            SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Position);
+                            CD[0] = 2.5f;
+                        }
                     }
                 }
                 RotateTowards(targetAngle);
@@ -3242,8 +3276,9 @@ public class Entity : IMissionComponent
         EnemyRange.particleVelocity = 200;
         CD = [0];
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Vector2 targetVector = Player.Position - Position + (Player.Velocity - Velocity) * 8;
             targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
             if (Vector2.DistanceSquared(Position, Player.Position) > 200 * 200)
@@ -3333,8 +3368,9 @@ public class Entity : IMissionComponent
         col.A = 0;
         float targetAngle;
         ParticleEmitter engineParticles = new(Assets.Get(Sprites.Circle), 0.15f, Vector2.Zero, 0, MathF.PI / 4, 2, 150f, Color.Yellow, EmitterType.EmissionOverTime) { particleFadeToColor = col };
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             Vector2 targetAcceleration = Vector2.Zero;
             Vector2 normalizedAcceleration = GetNormalizedAcceleration() * 2;
@@ -3431,8 +3467,9 @@ public class Entity : IMissionComponent
         float trackTime = 0;
         Vector2 rand = Vector2.Zero;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             if (nearestEnemy != null || target != null)
             {
@@ -3539,8 +3576,9 @@ public class Entity : IMissionComponent
         float trackTime = 0;
         Vector2 rand = Position;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity += GetNormalizedAcceleration() * Engine.DeltaSeconds * 60;
             Velocity *= 0.8f;
             if (trackTime > 0)
@@ -3632,8 +3670,9 @@ public class Entity : IMissionComponent
         float hookCooldown = 0;
         Vector2 rand = Position;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity += GetNormalizedAcceleration() * Engine.DeltaSeconds * 60;
             Velocity *= 0.8f;
             if (hookCooldown > 0)
@@ -3741,8 +3780,9 @@ public class Entity : IMissionComponent
         CD = [0];
         EnemyRange.particleVelocity = 300;
         float weaponCooldown = 0;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
             Entity nearestAlly = Engine.SaveGame.CurrentMission.NearestAlly(this);
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
@@ -3908,8 +3948,9 @@ public class Entity : IMissionComponent
         CD = [0];
         StealthAbility = 2;
         Vector2 randomLocation = NewGoToLocation();
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             if (CD[0] <= 0)
             {
                 CD[0] = Util.Random.NextSingle() * 3 + 1;
@@ -4227,6 +4268,8 @@ public class Entity : IMissionComponent
     IEnumerable<int> DropPod(float _distance, Player _player)
     {
         _distance = _distance + Texture.Height / 2 + 1;
+        //TODO: Why doesn't the droppod work normally?
+        _player.dockedEntity = GetComponent<Dockable>();
         while (true)
         {
             Velocity = new Vector2(0, 15);
@@ -4355,8 +4398,9 @@ public class Entity : IMissionComponent
         int tier = 1;
         int untilNextTier = 1;
         float targetAngle;
-        while (Health > 0)
+        while (true)
         {
+            if (Health <= 0) { yield return 0; continue; }
             float tierBonus = 1 / MathF.Sqrt(tier);
             if (Events.AcknowledgeMessage(Message.MothershipUpdateFurnace))
             {
@@ -4828,33 +4872,91 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Dockable(enemy, UI.HackMenu, false));
         return enemy;
     }
-    IEnumerable<int> EnemySpawner()
+    IEnumerable<int> ControlCenter()
     {
-        CD = [5];
+        float resources = 100;
+        float attackDronesMade = 0;
+        List<Entity> attackDrones =
+        [
+            NewSniper(Position, Velocity, 0, Team),
+            NewSniper(Position, Velocity, 0, Team),
+        ];
+        List<Entity> supportDrones = [NewScrapper(Position, Velocity, 0, Team, this),];
+        List<Entity> salvagedEnemies = [];
+        foreach (var drone in attackDrones)
+        {
+            Engine.SaveGame.CurrentMission.Add(drone);
+        }
+        foreach(var drone in supportDrones)
+        {
+            Engine.SaveGame.CurrentMission.Add(drone);
+        }
+        List<(Func<float> CalculatePriority, float executionTime, Action result)> possibleActions = 
+        [
+            (delegate{ return ((salvagedEnemies.Count > 0) ? 10 : -1); }, 1f, 
+            delegate
+            {
+                salvagedEnemies[0].isExpired = false;
+                salvagedEnemies[0].Team = Team;
+                salvagedEnemies[0].Position = Position;
+                salvagedEnemies[0].Velocity = Velocity;
+                salvagedEnemies[0].Health = salvagedEnemies[0].MaxHealth;
+
+                Engine.SaveGame.CurrentMission.Add(salvagedEnemies[0]);
+                if(salvagedEnemies[0].HasComponent<Attack>() && salvagedEnemies[0].Damage > 0)
+                {
+                    attackDrones.Add(salvagedEnemies[0]);
+                }
+                else
+                {
+                    supportDrones.Add(salvagedEnemies[0]);
+                }
+                salvagedEnemies.Remove(salvagedEnemies[0]);
+
+            }), //Repair an enemy
+            (delegate{ return (resources / 20 - 1) / (attackDrones.Count + 1); }, 5,
+            delegate
+            {
+                resources--;
+                var fighter = NewFighter(Position, Velocity, 0, Team);
+                attackDrones.Add(fighter);
+                Engine.SaveGame.CurrentMission.Add(fighter);
+                attackDronesMade++;
+            }), //Create a fighter
+            (delegate{ return (resources / 20 - 1) / (supportDrones.Count + 1) * (attackDronesMade + 1) / (attackDrones.Count + 1); }, 5,
+            delegate
+            {
+                resources--;
+                var scrapper = NewScrapper(Position, Velocity, 0, Team, this);
+                supportDrones.Add(scrapper);
+                Engine.SaveGame.CurrentMission.Add(scrapper);
+            }), //Create a scrapper
+        ];
+        Action currentAction = null;
+        CD = [0];
         while (true)
         {
-            if (CD[0] <= 0)
+            attackDrones = [.. attackDrones.Where(x => x.Health > 0)];
+            supportDrones = [.. supportDrones.Where(x => x.Health > 0)];
+            var entity = Engine.SaveGame.CurrentMission.enemies.FirstOrDefault(x => (x.Health <= 0 && Vector2.DistanceSquared(x.Position, Position) < 100 * 100));
+            if(entity != null)
             {
-                int enemyType = Util.Random.Next(0, 4);
-                CD[0] = enemyType * 3;
-                switch (enemyType)
+                entity.isExpired = true;
+                salvagedEnemies.Add(entity);
+            }
+            if(currentAction == null)
+            {
+                var (CalculatePriority, executionTime, result) = possibleActions.MaxBy(x => x.CalculatePriority() * (0.4f * Util.Random.NextSingle() + 0.8f));
+                if (CalculatePriority() > 0)
                 {
-                    case 0:
-                        Engine.SaveGame.CurrentMission.Add(NewScrapper(Position + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 10, Velocity, Angle, Team));
-                        break;
-                    case 1:
-                        for (int i = 0; i < 2; i++)
-                        {
-                            Engine.SaveGame.CurrentMission.Add(NewFighter(Position + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 10, Velocity, Angle, Team));
-                        }
-                        break;
-                    case 2:
-                        Engine.SaveGame.CurrentMission.Add(NewSniper(Position, Velocity, Angle, Team));
-                        break;
-                    case 3:
-                        Engine.SaveGame.CurrentMission.Add(NewCarrier(Position, Velocity, Angle, Team));
-                        break;
+                    currentAction = result;
+                    CD[0] = executionTime;
                 }
+            }
+            if (CD[0] <= 0 && currentAction != null)
+            {
+                currentAction();
+                currentAction = null;
             }
             yield return 0;
         }
@@ -4862,7 +4964,7 @@ public class Entity : IMissionComponent
     public static Entity NewEnemySpawner(Vector2 _position, Vector2 _velocity, float _angle, Team _team = Team.Hostile)
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
-        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.EnemySpawner()));
+        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter()));
         return enemy;
     }
     IEnumerable<int> CrashedShip()
@@ -5007,7 +5109,7 @@ public class Entity : IMissionComponent
                     CD[0] = 0.05f;
                 }
             }
-
+            Temperature = 0;
             yield return 0;
         }
     }

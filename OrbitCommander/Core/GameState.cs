@@ -112,6 +112,7 @@ public class FadeIn : GameState
         {
             Engine.Cursor = new Cursor(Engine.BackBuffer / 2);
             CurrentGameState.SwitchState(new MainMenu());
+            UI.SingleplayerButton.OnRisingInteract(Vector2.Zero);
         }
         if(Input.SwapPrimary.IsDown)
         {

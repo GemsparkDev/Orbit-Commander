@@ -13,7 +13,7 @@ public static class UI
 {
     public static Color UltraDark { get; } = new Color(26, 26, 26);
     //Real Windows
-    public static TabbedWindow TerminalMenu { get; } = new TabbedWindow(new Vector2(0, -1), Assets.Get(Sprites.Terminal), null, null, null, null, Engine.RealUI) { Alignment = Alignment.Top, CurrentTab = 1 }; //0: Player / Fuse menu, 1: Keybind / Settings menu, 2: Floppy menu
+    public static TabbedWindow TerminalMenu { get; } = new TabbedWindow(new Vector2(0, -1 - (Assets.DimsOf(Sprites.Terminal).Y - Assets.DimsOf(Sprites.TerminalSlider).Y) * 4 / Engine.BackBuffer.Y), Assets.Get(Sprites.Terminal), null, null, null, null, Engine.RealUI) { Alignment = Alignment.Top, CurrentTab = 1 }; //0: Player / Fuse menu, 1: Keybind / Settings menu, 2: Floppy menu
 
     //Virtual Windows
     public static TabbedWindow MissionSelect { get; } = new TabbedWindow(new Vector2(-1, 0), Assets.Get(Sprites.GargantuanPanel), Assets.Get(Sprites.Tab), Assets.Get(Sprites.SelectedTab), Assets.Get(Sound.Interact), 2, Engine.VirtualUI)
@@ -29,7 +29,7 @@ public static class UI
     public static Window PauseMenu { get; } = new Window(Vector2.Zero, Assets.Get(Sprites.LargePanel), Engine.VirtualUI);
     public static Window PickupDroneMenu { get; } = new Window(new Vector2(0, -0.5f), Assets.Get(Sprites.LargePanel), Engine.VirtualUI);
     public static TabbedWindow SavesMenu { get; } = new TabbedWindow(Vector2.Zero, Assets.Get(Sprites.GargantuanPanel), null, null, null, null, Engine.VirtualUI);
-    public static TabbedWindow TerminalScreen { get; } = new TabbedWindow(new Vector2(0, -1), Assets.Get(Sprites.TerminalScreen), null, null, null, null, Engine.VirtualUI) { Alignment = TerminalMenu.Alignment };
+    public static TabbedWindow TerminalScreen { get; } = new TabbedWindow(TerminalMenu.UnitPosition, Assets.Get(Sprites.TerminalScreen), null, null, null, null, Engine.VirtualUI) { Alignment = TerminalMenu.Alignment };
 
     //Settings
     public static Button PatchedConicsToggle { get; } = new Button(new Vector2(TerminalMenu.Size.X/ 2.5f, -TerminalMenu.Size.Y/2 * 8 / 10), Assets.Get(Sprites.SwitchOn), TerminalMenu, [0], Assets.Get(Sprites.SwitchOff));
@@ -240,11 +240,17 @@ public static class UI
             }
             Events.SendMessage(Message.MothershipUpdateFurnace);
         };
-        RestartSwitch.ContinuousInteract += delegate
+        RestartSwitch.RisingInteract += delegate
         {
             if (Engine.SaveGame.Player.restartCd > 0)
             {
                 SoundManager.PlayGlobalSound(Assets.Get(Sound.Fail));
+            }
+        };
+        RestartSwitch.ContinuousInteract += delegate
+        {
+            if (Engine.SaveGame.Player.restartCd > 0)
+            {
                 return;
             }
             if (RestartSwitch.Intervals[0] < 0.2f)

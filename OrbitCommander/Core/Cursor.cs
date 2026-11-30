@@ -12,7 +12,7 @@ using OrbitCommander.UIElements;
 namespace OrbitCommander.Core;
 public class Cursor(Vector2 _center)
 {
-    public bool HandMode { get; private set; } = true; //false = cursor, true = hand
+    public bool HandMode { get; private set; } = false; //false = cursor, true = hand
     public Vector2 HandPosition { get; private set; } = new Vector2(_center.X/2, _center.Y * 0.8f);
     public Vector2 OldHandPosition { get; private set; } = new Vector2(_center.X / 2, _center.Y * 0.8f);
     private Vector2 handVelocity = Vector2.Zero;

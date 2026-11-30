@@ -24,6 +24,15 @@ public class Mission
     public static readonly List<(MissionData data, Func<Mission> instance)> missions =
     [
         //T1
+        (new("Sandbox", "", 100, 2000, [], 3, 2000, 4),
+        delegate(){ Entity a = null, b, c = null;return new([
+            a=Entity.NewButton(new Vector2(-100, -50), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 100))); }),
+            b=Entity.NewMothership(new Vector2(100, -50), Vector2.Zero, 0),
+            c=Entity.NewButton(new Vector2(-50, -100), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(Entity.NewFighter(c.Position + new Vector2(0, 100), Vector2.Zero, 0)); }),
+            Entity.NewEnemySpawner(new Vector2(0, -200), Planet.GetOrbitalVelocity(new Vector2(0, -200), new Vector2(0, 200), 1500), 0),
+            new Planet(new Vector2(0, 200), Vector2.Zero, 1500, 2, true, Color.Cyan),
+        ], new Conditional([new Protect([b])], SendPickup()),
+         new DropSpawner(1000)); } ),
 
         (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 800, [], 0, 2000, 0),
         delegate(){Entity m; 
@@ -157,7 +166,6 @@ public class Mission
             new Conditional([new Kill([a])], SendPickup()),
             new GliderSpawner(new Vector2(-1500, -2000)), Sound.None);}),
 
-
         (new MissionData("Retrieval","A boss is here that has stolen your module. Retrieve it.", 160, 800, [], 0, 2000, 0),
         delegate(){Entity m;
         return new Mission([
@@ -167,17 +175,7 @@ public class Mission
             new Conditional([new Protect([m])], Win()),
             new DropSpawner(1000)); }),
 
-        (new("Sandbox", "",
-        100, 2000, [], 3, 2000, 4),
-        delegate(){ Entity a = null, b, c = null;return new([
-            a=Entity.NewButton(new Vector2(-25, 0), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 50))); }),
-            b=Entity.NewMothership(new Vector2(100, 0), Vector2.Zero, 0),
-            c=Entity.NewButton(new Vector2(25, 0), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(Entity.NewFighter(c.Position + new Vector2(0, 50), Vector2.Zero, 0)); }),
-            new Planet(new Vector2(0, 200), Vector2.Zero, 2500, 2, true, Color.Cyan),
-            new Reflective(),
-        ], new Conditional([new Protect([b])], SendPickup()),
-         new DropSpawner(1500)); } ),
-        //Epilogue
+                //Epilogue
         (new("Boss Rush", "",
         100, 2000, [], 3, 2000, 4),
         delegate(){ Entity b;return new([
@@ -588,7 +586,7 @@ public class Mission
         maxDist += 1; //Makes hitting planets possible
         foreach (var entity in Entities)
         {
-            if(_getProjectiles || entity.HasComponent<Health>())
+            if(_getProjectiles || entity.HasComponent<Health>() || entity is Player)
             {
                 CalculateIntersection(entity);
             }
