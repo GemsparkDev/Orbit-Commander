@@ -2963,7 +2963,6 @@ public class Entity : IMissionComponent
             }
             yield return 0;
         }
-        yield return 0;
     }
     public static Entity NewFighter(Vector2 position, Vector2 velocity, float angle, Team _team = Team.Hostile)
     {
@@ -2976,6 +2975,7 @@ public class Entity : IMissionComponent
         EnemyRange.particleVelocity = 60;
         float targetAngle;
         Entity nearestEnemy = null;
+        Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
         while (true)
         {
             if (Health <= 0) { yield return 0; continue; }
@@ -2987,6 +2987,10 @@ public class Entity : IMissionComponent
                 if(entities.Length > 0)
                 {
                     nearestEnemy = entities[Util.Random.Next(0, entities.Length)];
+                }
+                if(_parent != null)
+                {
+                    GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
                 }
             }
             else
