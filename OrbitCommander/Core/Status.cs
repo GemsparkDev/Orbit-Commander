@@ -28,7 +28,7 @@ public abstract class Status(Sprites _icon)
         Obscured,
     }
 }
-public class Bomb() : Status(Sprites.Knob)
+public class Bomb() : Status(Sprites.BombIcon)
 {
     float time = 0;
     float maxTime = 300;
