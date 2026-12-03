@@ -52,7 +52,7 @@ public class Bomb() : Status(Sprites.BombIcon)
     }
     public override void Reset() => IsExpired = true;
 }
-public class Fire(float _duration, Color _color) : Status(Sprites.Knob)
+public class Fire(float _duration, Color _color) : Status(Sprites.HeatIcon)
 {
     float initialDuration = _duration;
     float duration = _duration;

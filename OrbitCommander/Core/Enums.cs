@@ -235,6 +235,7 @@ public enum Sprites
     HealingIcon,
     BerserkIcon,
     BombIcon,
+    HeatIcon,
 
     SmeltIcon,
     RepairIcon,

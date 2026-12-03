@@ -171,6 +171,7 @@ public static class Assets
         Add(Core.Sprites.HealingIcon, Content.Load<Texture2D>("Images/Debuff_2"));
         Add(Core.Sprites.BerserkIcon, Content.Load<Texture2D>("Images/Debuff_3"));
         Add(Core.Sprites.BombIcon, Content.Load<Texture2D>("Images/Debuff_4"));
+        Add(Core.Sprites.HeatIcon, Content.Load<Texture2D>("Images/Debuff_5"));
 
         //Projectiles
         Add(Core.Sprites.SpiralShot, Content.Load<Texture2D>("Images/Projectile_0"));
