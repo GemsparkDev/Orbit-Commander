@@ -294,7 +294,7 @@ public class FleetingDefense() : Status(Sprites.Knob)
     public override void Reset() => duration = 0.1f;
     public override int ModifyDamage(int _damage) => (_damage* 5) / 6;
 }
-public class Obscured() : Status(Sprites.Knob)
+public class Obscured() : Status(Sprites.DefenseIcon)
 {
     float duration = 0.1f;
     public override StatusType Type => StatusType.Obscured;

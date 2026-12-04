@@ -172,6 +172,7 @@ public static class Assets
         Add(Core.Sprites.BerserkIcon, Content.Load<Texture2D>("Images/Debuff_3"));
         Add(Core.Sprites.BombIcon, Content.Load<Texture2D>("Images/Debuff_4"));
         Add(Core.Sprites.HeatIcon, Content.Load<Texture2D>("Images/Debuff_5"));
+        Add(Core.Sprites.DefenseIcon, Content.Load<Texture2D>("Images/Debuff_6"));
 
         //Projectiles
         Add(Core.Sprites.SpiralShot, Content.Load<Texture2D>("Images/Projectile_0"));
@@ -183,7 +184,6 @@ public static class Assets
         //Particles
         Add(Core.Sprites.Dollar, Content.Load<Texture2D>("Images/Particle_1"));
         Add(Core.Sprites.Glow, Content.Load<Texture2D>("Images/Particle_3"));
-
         //
         //Sound FX
         //
