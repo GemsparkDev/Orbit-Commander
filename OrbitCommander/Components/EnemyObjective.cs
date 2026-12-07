@@ -16,11 +16,59 @@ public abstract class Objective
 {
     public int Priority { get; set; } = 1;
     public abstract void IdleActivity(Entity _entity);
+    public abstract bool IsFilled { get; }
+    public abstract bool Assign(Entity _entity);
 }
 public class SquadObjective(Vector2 _position) : Objective
 {
+    public override bool IsFilled => Leader != null;
+    public Vector2 Position { get; set; } = _position;
+    public Entity Leader { get; set; }
+    public override bool Assign(Entity _entity)
+    {
+        if(!_entity.HasComponent<Health>())
+        {
+            return false;
+        }
+        Leader = _entity;
+        return true;
+    }
     public override void IdleActivity(Entity _entity)
     {
-        _entity.GoToPosition(_position, 5);
+        _entity.GoToPosition(Position, 5);
+    }
+}
+public class SquadSupportObjective(SquadObjective _leader, float _angle, float _distance) : Objective
+{
+    public override bool IsFilled => Follower != null;
+    public float Angle { get; set; } = _angle;
+    public float Distance { get; set; } = _distance;
+    public Entity Follower { get; set; }
+    public override bool Assign(Entity _entity)
+    {
+        var health = _entity.GetComponent<Health>();
+        if(health == null)
+        {
+            return false;
+        }
+        if(_leader.Leader == null)
+        {
+            _leader.Assign(_entity);
+        }
+        else if(_leader.Leader.GetComponent<Health>().MaxHealth < health.MaxHealth)
+        {
+            var leader = _leader.Leader;
+            _leader.Assign(_entity);
+            Follower = leader;
+        }
+        else
+        {
+            Follower = _entity;
+        }
+        return true;
+    }
+    public override void IdleActivity(Entity _entity)
+    {
+        _entity.GoToPosition(_leader.Leader.Position + Util.ToUnitVector(_leader.Leader.Angle + Angle) * Distance, 5);
     }
 }
