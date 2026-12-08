@@ -4878,6 +4878,8 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> ControlCenter()
     {
+        var commands = new EnemyObjective();
+        AddComponent(commands);
         float resources = 100;
         float attackDronesMade = 0;
         List<Entity> attackDrones =
@@ -4890,10 +4892,12 @@ public class Entity : IMissionComponent
         foreach (var drone in attackDrones)
         {
             Engine.SaveGame.CurrentMission.Add(drone);
+            drone.AddComponent(commands);
         }
         foreach(var drone in supportDrones)
         {
             Engine.SaveGame.CurrentMission.Add(drone);
+            drone.AddComponent(commands);
         }
         List<(Func<float> CalculatePriority, float executionTime, Action result)> possibleActions = 
         [
@@ -4915,6 +4919,10 @@ public class Entity : IMissionComponent
                 {
                     supportDrones.Add(salvagedEnemies[0]);
                 }
+                if(!salvagedEnemies[0].HasComponent<EnemyObjective>())
+                {
+                    salvagedEnemies[0].AddComponent(commands);
+                }
                 salvagedEnemies.Remove(salvagedEnemies[0]);
 
             }), //Repair an enemy
@@ -4925,6 +4933,7 @@ public class Entity : IMissionComponent
                 var fighter = NewFighter(Position, Velocity, 0, Team);
                 attackDrones.Add(fighter);
                 Engine.SaveGame.CurrentMission.Add(fighter);
+                fighter.AddComponent(commands);
                 attackDronesMade++;
             }), //Create a fighter
             (delegate{ return (resources / 20 - 1) / (supportDrones.Count + 1) * (attackDronesMade + 1) / (attackDrones.Count + 1); }, 5,
@@ -4933,6 +4942,7 @@ public class Entity : IMissionComponent
                 resources--;
                 var scrapper = NewScrapper(Position, Velocity, 0, Team, this);
                 supportDrones.Add(scrapper);
+                scrapper.AddComponent(commands);
                 Engine.SaveGame.CurrentMission.Add(scrapper);
             }), //Create a scrapper
         ];
