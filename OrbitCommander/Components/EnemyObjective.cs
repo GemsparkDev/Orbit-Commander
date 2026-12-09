@@ -11,15 +11,23 @@ namespace OrbitCommander.Components;
 internal class EnemyObjective : IComponent
 {
     List<Objective> objectives = [];
+    public Objective InitializeObjective(Entity _entity, IEnumerable<ObjectiveTags> _whitelist)
+    {
+        Objective returnObjective = objectives.Where(x => !x.IsFilled && x.Tags.Intersect(_whitelist).Any()).FirstOrDefault();
+        returnObjective?.Assign(_entity);
+        return returnObjective;
+    }
+    public bool AllObjectivesFilled => objectives.All(x => x.IsFilled);
 }
-public abstract class Objective
+public abstract class Objective(IEnumerable<ObjectiveTags> _tags)
 {
+    public IEnumerable<ObjectiveTags> Tags => _tags;
     public int Priority { get; set; } = 1;
     public abstract void IdleActivity(Entity _entity);
     public abstract bool IsFilled { get; }
     public abstract bool Assign(Entity _entity);
 }
-public class SquadObjective(Vector2 _position) : Objective
+public class SquadObjective(Vector2 _position) : Objective([ObjectiveTags.Enemy])
 {
     public override bool IsFilled => Leader != null;
     public Vector2 Position { get; set; } = _position;
@@ -38,7 +46,7 @@ public class SquadObjective(Vector2 _position) : Objective
         _entity.GoToPosition(Position, 5);
     }
 }
-public class SquadSupportObjective(SquadObjective _leader, float _angle, float _distance) : Objective
+public class SquadSupportObjective(SquadObjective _leader, float _angle, float _distance) : Objective([ObjectiveTags.Enemy])
 {
     public override bool IsFilled => Follower != null;
     public float Angle { get; set; } = _angle;
@@ -71,4 +79,9 @@ public class SquadSupportObjective(SquadObjective _leader, float _angle, float _
     {
         _entity.GoToPosition(_leader.Leader.Position + Util.ToUnitVector(_leader.Leader.Angle + Angle) * Distance, 5);
     }
+}
+public enum ObjectiveTags
+{
+    Enemy,
+    Support,
 }
