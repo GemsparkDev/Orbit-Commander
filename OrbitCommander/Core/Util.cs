@@ -473,7 +473,6 @@ public static class Util
     public static ICollider[] SolarStation() => [
             new LineCollider(new Vector2(-1000, -5800), new Vector2(1000, -5800)),
     ];
-    public delegate Entity CreateEntity(Vector2 _position, Vector2 _velocity, float _angle, Team _team);
     public static List<(int, CreateEntity)> TierOneEnemies()
     {
         return
@@ -581,3 +580,4 @@ public static class Util
         };
     }
 }
+public delegate Entity CreateEntity(Vector2 _position, Vector2 _velocity, float _angle, Team _team);
