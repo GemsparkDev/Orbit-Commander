@@ -26,7 +26,7 @@ internal class BossRush : IMissionComponent
     {
         return [.. _list.OrderBy(item => Util.Random.Next())];
     }
-    List<Util.CreateEntity> bosses;
+    List<CreateEntity> bosses;
     private Entity currentBoss;
     private bool currentWaveActive = false;
     private float waveTimer = 5;

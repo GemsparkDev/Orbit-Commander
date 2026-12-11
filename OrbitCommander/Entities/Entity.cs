@@ -4981,6 +4981,56 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter()));
         return enemy;
     }
+    IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands)
+    {
+        List<Entity> salvagedEnemies = [];
+        CD = [1, 0];
+        while (true)
+        {
+            CD[1] += Engine.DeltaSeconds;
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.Cog), Position + Util.ToUnitVector(Angle) * 50, CD[1], Color));
+            var entity = Engine.SaveGame.CurrentMission.enemies.FirstOrDefault(x => (x.Health <= 0 && Vector2.DistanceSquared(x.Position, Position) < 100 * 100));
+            if (entity != null)
+            {
+                entity.isExpired = true;
+                salvagedEnemies.Add(entity);
+            }
+            if(salvagedEnemies.Count > 0 && CD[0] > 0)
+            {
+                CD[0] -= Engine.DeltaSeconds;
+                if (CD[0] <= 0)
+                {
+                    salvagedEnemies[0].isExpired = false;
+                    salvagedEnemies[0].Team = Team;
+                    salvagedEnemies[0].Position = Position;
+                    salvagedEnemies[0].Velocity = Velocity;
+                    salvagedEnemies[0].Health = salvagedEnemies[0].MaxHealth;
+
+                    Engine.SaveGame.CurrentMission.Add(salvagedEnemies[0]);
+                    if (salvagedEnemies[0].HasComponent<Attack>() && salvagedEnemies[0].Damage > 0)
+                    {
+                        _attackers.Add(salvagedEnemies[0]);
+                    }
+                    else
+                    {
+                        _supporters.Add(salvagedEnemies[0]);
+                    }
+                    if (!salvagedEnemies[0].HasComponent<EnemyObjective>())
+                    {
+                        salvagedEnemies[0].AddComponent(_commands);
+                    }
+                    salvagedEnemies.Remove(salvagedEnemies[0]);
+                }
+            }
+            yield return 0;
+        }
+    }
+    public static Entity NewRepairer(Vector2 _position, Vector2 _velocity, float _angle, List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands, Team _team = Team.Hostile)
+    {
+        var enemy = NewEnemy(_position, _velocity, _angle, 400, Assets.Get(Sprites.TurretBase), _team);
+        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Repairer(_attackers, _supporters, _commands)));
+        return enemy;
+    }
     IEnumerable<int> CrashedShip()
     {
         int damage = 5;

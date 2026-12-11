@@ -28,6 +28,7 @@ public class Mission
         delegate(){ Entity a = null, b, c = null;return new([
             a=Entity.NewButton(new Vector2(-100, -50), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 100))); }),
             b=Entity.NewMothership(new Vector2(100, -50), Vector2.Zero, 0),
+            Entity.NewRepairer(new Vector2(0, -50), Vector2.Zero, 0, [], [], null),
             c=Entity.NewButton(new Vector2(-50, -100), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(Entity.NewFighter(c.Position + new Vector2(0, 100), Vector2.Zero, 0)); }),
             Entity.NewEnemySpawner(new Vector2(0, -200), Planet.GetOrbitalVelocity(new Vector2(0, -200), new Vector2(0, 200), 1500), 0),
             new Planet(new Vector2(0, 200), Vector2.Zero, 1500, 2, true, Color.Cyan),

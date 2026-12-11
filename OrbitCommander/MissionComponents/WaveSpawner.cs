@@ -12,8 +12,8 @@ using static OrbitCommander.Core.Mission;
 namespace OrbitCommander.MissionComponents;
 internal class WaveSpawner : IMissionComponent
 {
-    public WaveSpawner(List<(int cost, Util.CreateEntity enemy)> _enemyCreditValues,
-    List<Util.CreateEntity> _bosses, float _timerModifier, bool _isAggressive)
+    public WaveSpawner(List<(int cost, CreateEntity enemy)> _enemyCreditValues,
+    List<CreateEntity> _bosses, float _timerModifier, bool _isAggressive)
     {
         enemyCreditValues = _enemyCreditValues;
         bosses = _bosses;
@@ -21,8 +21,8 @@ internal class WaveSpawner : IMissionComponent
         currentBoss = Util.Random.Next(bosses.Count);
         isAggressive = _isAggressive;
     }
-    public WaveSpawner(Func<(List<(int, Util.CreateEntity)> _enemyCreditValues,
-    List<Util.CreateEntity> _bosses)> _spawner, float _timerModifier, bool _isAggressive)
+    public WaveSpawner(Func<(List<(int, CreateEntity)> _enemyCreditValues,
+    List<CreateEntity> _bosses)> _spawner, float _timerModifier, bool _isAggressive)
     {
         var (_enemyCreditValues, _bosses) = _spawner();
         enemyCreditValues = _enemyCreditValues;
@@ -31,8 +31,8 @@ internal class WaveSpawner : IMissionComponent
         currentBoss = Util.Random.Next(bosses.Count);
         isAggressive = _isAggressive;
     }
-    List<(int cost, Util.CreateEntity enemy)> enemyCreditValues;
-    List<Util.CreateEntity> bosses;
+    List<(int cost, CreateEntity enemy)> enemyCreditValues;
+    List<CreateEntity> bosses;
     private List<Entity> enemiesSpawned = [];
     private bool currentWaveActive = false;
     private float waveTimer = 5;

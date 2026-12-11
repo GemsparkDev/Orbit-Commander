@@ -9,7 +9,7 @@ using OrbitCommander.Core;
 using OrbitCommander.Particles;
 
 namespace OrbitCommander.Components;
-internal class EnemyObjective : IComponent
+public class EnemyObjective : IComponent
 {
     List<Objective> objectives = [];
     public Objective InitializeObjective(Entity _entity, IEnumerable<ObjectiveTags> _whitelist)
