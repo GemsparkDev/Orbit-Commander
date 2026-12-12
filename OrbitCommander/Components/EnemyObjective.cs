@@ -12,7 +12,7 @@ namespace OrbitCommander.Components;
 public class EnemyObjective : IComponent
 {
     List<Objective> objectives = [];
-    public Objective InitializeObjective(Entity _entity, IEnumerable<ObjectiveTags> _whitelist)
+    public Objective TryRetrieveAndInitialize(Entity _entity, IEnumerable<ObjectiveTags> _whitelist)
     {
         Objective returnObjective = objectives.Where(x => !x.IsFilled && x.Tags.Intersect(_whitelist).Any()).FirstOrDefault();
         returnObjective?.Assign(_entity);

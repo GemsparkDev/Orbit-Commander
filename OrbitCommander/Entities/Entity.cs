@@ -2976,6 +2976,8 @@ public class Entity : IMissionComponent
         float targetAngle;
         Entity nearestEnemy = null;
         Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
+        EnemyObjective objective = _parent.GetComponent<EnemyObjective>();
+        Objective currentObjective = null;
         while (true)
         {
             if (Health <= 0) { yield return 0; continue; }
@@ -2990,7 +2992,15 @@ public class Entity : IMissionComponent
                 }
                 if(_parent != null)
                 {
-                    GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+                    if(currentObjective == null || currentObjective.IsExpired)
+                    {
+                        GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+                        currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Support]);
+                    }
+                    else
+                    {
+                        currentObjective.IdleActivity(this);
+                    }
                 }
             }
             else
