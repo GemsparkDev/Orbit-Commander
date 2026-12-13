@@ -2983,59 +2983,57 @@ public class Entity : IMissionComponent
             if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
             Vector2 normalizedAcceleration = GetNormalizedAcceleration();
-            if(nearestEnemy == null || nearestEnemy.isExpired || nearestEnemy.Team != Team.Dead)
+            if(_parent != null)
             {
-                var entities = Engine.SaveGame.CurrentMission.enemies.Where(x => x.Health <= 0).ToArray();
-                if(entities.Length > 0)
+                if (currentObjective == null || currentObjective.IsExpired)
                 {
-                    nearestEnemy = entities[Util.Random.Next(0, entities.Length)];
+                    GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+                    currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Support]);
                 }
-                if(_parent != null)
+                else
                 {
-                    if(currentObjective == null || currentObjective.IsExpired)
-                    {
-                        GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
-                        currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Support]);
-                    }
-                    else
-                    {
-                        currentObjective.IdleActivity(this);
-                    }
+                    currentObjective.IdleActivity(this);
                 }
             }
             else
             {
-                Vector2 targetVector = nearestEnemy.Position - Position + (nearestEnemy.Velocity - Velocity) * 8;
-                targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
-                RotateTowards(targetAngle);
-                if (Vector2.DistanceSquared(Position, nearestEnemy.Position) > 60 * 60)
+                if (nearestEnemy == null || nearestEnemy.isExpired || nearestEnemy.Team != Team.Dead)
                 {
-                    GoToPosition(nearestEnemy.Position, 5);
+                    var entities = Engine.SaveGame.CurrentMission.enemies.Where(x => x.Health <= 0).ToArray();
+                    if (entities.Length > 0)
+                    {
+                        nearestEnemy = entities[Util.Random.Next(0, entities.Length)];
+                    }
                 }
                 else
                 {
-                    Vector4 c1;
-                    Vector4 c2;
-                    var targetDir = Vector2.Normalize(nearestEnemy.Position - Position);
-                    float length = (nearestEnemy.Position - Position).Length();
-                    if (_parent == null)
+                    Vector2 targetVector = nearestEnemy.Position - Position + (nearestEnemy.Velocity - Velocity) * 8;
+                    targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
+                    RotateTowards(targetAngle);
+                    if (Vector2.DistanceSquared(Position, nearestEnemy.Position) > 60 * 60)
                     {
-                        nearestEnemy.Mine();
-                        c1 = new Vector4(1, 1, 0, 1);
-                        c2 = new Vector4(1, 0, 0, 0);
+                        GoToPosition(nearestEnemy.Position, 5);
                     }
                     else
                     {
+                        var targetDir = Vector2.Normalize(nearestEnemy.Position - Position);
+                        float length = (nearestEnemy.Position - Position).Length();
+                        nearestEnemy.Mine();
+                        Vector4 c1 = new Vector4(1, 1, 0, 1);
+                        Vector4 c2 = new Vector4(1, 0, 0, 0);
+
+                        //With parent
                         GoToPosition(_parent.Position, 4);
                         nearestEnemy.Position = Position + targetDir * 50;
                         c1 = new Vector4(0, 0.5f, 1, 1);
                         c2 = new Vector4(0, 1, 1, 1);
-                    }
-                    for (float i = 0; i < length; i += 2)
-                    {
-                        float lerp = i / 60;
-                        Vector4 color = c1 * (1 - lerp) + c2 * lerp;
-                        ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), targetDir * (i + 4f) + Position + new Vector2(targetDir.Y, -targetDir.X) * MathF.Sin(i / 2 - Engine.Time * 5) / 2, Util.ToAngle(targetDir), new Color(color.X, color.Y, color.Z) * color.W));
+
+                        for (float i = 0; i < length; i += 2)
+                        {
+                            float lerp = i / 60;
+                            Vector4 color = c1 * (1 - lerp) + c2 * lerp;
+                            ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), targetDir * (i + 4f) + Position + new Vector2(targetDir.Y, -targetDir.X) * MathF.Sin(i / 2 - Engine.Time * 5) / 2, Util.ToAngle(targetDir), new Color(color.X, color.Y, color.Z) * color.W));
+                        }
                     }
                 }
             }
