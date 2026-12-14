@@ -149,7 +149,7 @@ public class PlayingGame : GameState
         UI.GameplayGlobals.IsEnabled = true;
         UI.TerminalMenu.CurrentTab = 1;
         UI.TerminalScreen.CurrentTab = 1;
-        if (Engine.SaveGame.Player.dockedEntity != null)
+        if (Engine.SaveGame.Player.dockedEntity != null && Engine.SaveGame.Player.dockedEntity.Menu != null)
         {
             Engine.SaveGame.Player.dockedEntity.Menu.IsEnabled = true;
         }

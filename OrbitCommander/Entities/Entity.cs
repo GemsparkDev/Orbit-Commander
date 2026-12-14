@@ -4884,10 +4884,8 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Dockable(enemy, UI.HackMenu, false));
         return enemy;
     }
-    IEnumerable<int> ControlCenter()
+    IEnumerable<int> ControlCenter(EnemyObjective commands)
     {
-        var commands = new EnemyObjective();
-        AddComponent(commands);
         float resources = 100;
         float attackDronesMade = 0;
         List<Entity> attackDrones =
@@ -4986,27 +4984,32 @@ public class Entity : IMissionComponent
     public static Entity NewEnemySpawner(Vector2 _position, Vector2 _velocity, float _angle, Team _team = Team.Hostile)
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
-        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter()));
+        var objective = new EnemyObjective();
+        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter(objective))).AddComponent(objective);
         return enemy;
     }
     IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands)
     {
         List<Entity> salvagedEnemies = [];
-        CD = [1, 0];
+        CD = [0];
+        float scrapCooldown = 5;
         while (true)
         {
-            CD[1] += Engine.DeltaSeconds;
-            ParticleManager.Add(new Particle(Assets.Get(Sprites.Cog), Position + Util.ToUnitVector(Angle) * 50, CD[1], Color));
+            if (CD[0] <= 0)
+            {
+                CD[0] = MathF.Tau;
+            }
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.OverloadBoss), Position + Util.ToUnitVector(Angle) * 25, CD[0] / 2, Color));
             var entity = Engine.SaveGame.CurrentMission.enemies.FirstOrDefault(x => (x.Health <= 0 && Vector2.DistanceSquared(x.Position, Position) < 100 * 100));
             if (entity != null)
             {
                 entity.isExpired = true;
                 salvagedEnemies.Add(entity);
             }
-            if(salvagedEnemies.Count > 0 && CD[0] > 0)
+            if(salvagedEnemies.Count > 0 && scrapCooldown > 0)
             {
-                CD[0] -= Engine.DeltaSeconds;
-                if (CD[0] <= 0)
+                scrapCooldown -= Engine.DeltaSeconds;
+                if (scrapCooldown <= 0)
                 {
                     salvagedEnemies[0].isExpired = false;
                     salvagedEnemies[0].Team = Team;
@@ -5028,6 +5031,7 @@ public class Entity : IMissionComponent
                         salvagedEnemies[0].AddComponent(_commands);
                     }
                     salvagedEnemies.Remove(salvagedEnemies[0]);
+                    scrapCooldown = 2;
                 }
             }
             yield return 0;
@@ -5035,7 +5039,7 @@ public class Entity : IMissionComponent
     }
     public static Entity NewRepairer(Vector2 _position, Vector2 _velocity, float _angle, List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands, Team _team = Team.Hostile)
     {
-        var enemy = NewEnemy(_position, _velocity, _angle, 400, Assets.Get(Sprites.TurretBase), _team);
+        var enemy = NewEnemy(_position, _velocity, _angle, 200, Assets.Get(Sprites.TurretBase), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Repairer(_attackers, _supporters, _commands)));
         return enemy;
     }
