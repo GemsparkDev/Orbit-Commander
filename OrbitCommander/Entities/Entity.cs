@@ -2973,7 +2973,6 @@ public class Entity : IMissionComponent
     IEnumerable<int> Scrapper(Entity _parent)
     {
         EnemyRange.particleVelocity = 60;
-        float targetAngle;
         Entity nearestEnemy = null;
         Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
         EnemyObjective objective = _parent.GetComponent<EnemyObjective>();
@@ -2988,6 +2987,7 @@ public class Entity : IMissionComponent
                 if (currentObjective == null || currentObjective.IsExpired)
                 {
                     GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+                    RotateTowards(Util.ToAngle(Velocity));
                     currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Support]);
                 }
                 else
@@ -3008,8 +3008,7 @@ public class Entity : IMissionComponent
                 else
                 {
                     Vector2 targetVector = nearestEnemy.Position - Position + (nearestEnemy.Velocity - Velocity) * 8;
-                    targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
-                    RotateTowards(targetAngle);
+                    RotateTowards(Util.ToAngle(targetVector));
                     if (Vector2.DistanceSquared(Position, nearestEnemy.Position) > 60 * 60)
                     {
                         GoToPosition(nearestEnemy.Position, 5);
