@@ -4887,11 +4887,14 @@ public class Entity : IMissionComponent
     {
         float resources = 100;
         float attackDronesMade = 0;
+        int prevHealth = Health;
         List<Entity> attackDrones =
         [
             NewSniper(Position, Velocity, 0, Team),
             NewSniper(Position, Velocity, 0, Team),
         ];
+        CD = [30];
+        List<SquadObjective> defense = [];
         List<Entity> supportDrones = [NewScrapper(Position, Velocity, 0, Team, this),];
         List<Entity> salvagedEnemies = [];
         foreach (var drone in attackDrones)
@@ -4977,6 +4980,16 @@ public class Entity : IMissionComponent
                 currentAction();
                 currentAction = null;
             }
+            if((prevHealth != Health && defense.Count < attackDrones.Count / 2) || (defense.Count < attackDrones.Count/3))
+            {
+                defense.Add(new SquadObjective(new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 50, this));
+            }
+            if (CD[0] <= 0)
+            {
+                //TODO: Add a repairer
+                CD[0] = 15 + 30 * Util.Random.NextSingle();
+            }
+            prevHealth = Health;
             yield return 0;
         }
     }

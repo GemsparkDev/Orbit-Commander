@@ -34,6 +34,10 @@ public class EnemyObjective : IComponent
             _objective.IsExpired = true;
         }
     }
+    public bool HasType<T>() where T : Objective
+    {
+        return objectives.Any(x => x is T);
+    }
     public void Update()
     {
         objectives = [.. objectives.Where(x => !x.IsExpired)];
@@ -50,7 +54,7 @@ public abstract class Objective(IEnumerable<ObjectiveTags> _tags)
     public abstract bool Assign(Entity _entity);
     public Entity Entity { get; set; }
 }
-public class SquadObjective(Vector2 _position) : Objective([ObjectiveTags.Enemy])
+public class SquadObjective(Vector2 _position, Entity _follower = null) : Objective([ObjectiveTags.Enemy])
 {
     public Vector2 Position { get; set; } = _position;
     public override bool Assign(Entity _entity)
@@ -64,7 +68,14 @@ public class SquadObjective(Vector2 _position) : Objective([ObjectiveTags.Enemy]
     }
     public override void IdleActivity(Entity _entity)
     {
-        _entity.GoToPosition(Position, 5);
+        if(_follower != null)
+        {
+            _entity.GoToPosition(Position + _follower.Position, 5);
+        }
+        else
+        {
+            _entity.GoToPosition(Position, 5);
+        }
     }
 }
 public class SquadSupportObjective(SquadObjective _leader, float _angle, float _distance) : Objective([ObjectiveTags.Enemy])
