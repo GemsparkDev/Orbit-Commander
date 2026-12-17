@@ -2915,12 +2915,15 @@ public class Entity : IMissionComponent
     }
     #endregion
     #region Enemies
-    IEnumerable<int> Fighter()
+    IEnumerable<int> Fighter(Entity _parent = null)
     {
         int damage = 5;
         CD = [0];
         EnemyRange.particleVelocity = 250;
         float speed = 3;
+        EnemyObjective objective = _parent.GetComponent<EnemyObjective>();
+        Objective currentObjective = null;
+        Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
         if (IsFriendly(Engine.SaveGame.Player))
         {
             speed = 7;
@@ -2934,7 +2937,20 @@ public class Entity : IMissionComponent
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             if (nearestEnemy == null)
             {
-                if ((Player.Position - Position).LengthSquared() > 1000)
+                if(_parent != null)
+                {
+                    if (currentObjective == null || currentObjective.IsExpired)
+                    {
+                        GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+                        RotateTowards(Util.ToAngle(Velocity));
+                        currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Enemy]);
+                    }
+                    else
+                    {
+                        currentObjective.IdleActivity(this);
+                    }
+                }
+                else if ((Player.Position - Position).LengthSquared() > 1000)
                 {
                     GoToPosition(Player.Position, speed + (Player.Position - Position).Length() / 100);
                 }
