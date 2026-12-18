@@ -2921,8 +2921,7 @@ public class Entity : IMissionComponent
         CD = [0];
         EnemyRange.particleVelocity = 250;
         float speed = 3;
-        EnemyObjective objective = _parent.GetComponent<EnemyObjective>();
-        Objective currentObjective = null;
+        EnemyObjective objective = new EnemyObjective(this, _parent.GetComponent<Objectives>());
         Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
         if (IsFriendly(Engine.SaveGame.Player))
         {
@@ -2939,16 +2938,7 @@ public class Entity : IMissionComponent
             {
                 if(_parent != null)
                 {
-                    if (currentObjective == null || currentObjective.IsExpired)
-                    {
-                        GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
-                        RotateTowards(Util.ToAngle(Velocity));
-                        currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Enemy]);
-                    }
-                    else
-                    {
-                        currentObjective.IdleActivity(this);
-                    }
+                    objective.Update();
                 }
                 else if ((Player.Position - Position).LengthSquared() > 1000)
                 {
@@ -2991,7 +2981,7 @@ public class Entity : IMissionComponent
         EnemyRange.particleVelocity = 60;
         Entity nearestEnemy = null;
         Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
-        EnemyObjective objective = _parent.GetComponent<EnemyObjective>();
+        Objectives objective = _parent.GetComponent<Objectives>();
         Objective currentObjective = null;
         while (true)
         {
@@ -4899,7 +4889,7 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Dockable(enemy, UI.HackMenu, false));
         return enemy;
     }
-    IEnumerable<int> ControlCenter(EnemyObjective commands)
+    IEnumerable<int> ControlCenter(Objectives commands)
     {
         float resources = 100;
         float attackDronesMade = 0;
@@ -4943,7 +4933,7 @@ public class Entity : IMissionComponent
                 {
                     supportDrones.Add(salvagedEnemies[0]);
                 }
-                if(!salvagedEnemies[0].HasComponent<EnemyObjective>())
+                if(!salvagedEnemies[0].HasComponent<Objectives>())
                 {
                     salvagedEnemies[0].AddComponent(commands);
                 }
@@ -5012,11 +5002,11 @@ public class Entity : IMissionComponent
     public static Entity NewEnemySpawner(Vector2 _position, Vector2 _velocity, float _angle, Team _team = Team.Hostile)
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
-        var objective = new EnemyObjective();
+        var objective = new Objectives();
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter(objective))).AddComponent(objective);
         return enemy;
     }
-    IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands)
+    IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, Objectives _commands)
     {
         List<Entity> salvagedEnemies = [];
         CD = [0];
@@ -5054,7 +5044,7 @@ public class Entity : IMissionComponent
                     {
                         _supporters.Add(salvagedEnemies[0]);
                     }
-                    if (!salvagedEnemies[0].HasComponent<EnemyObjective>())
+                    if (!salvagedEnemies[0].HasComponent<Objectives>())
                     {
                         salvagedEnemies[0].AddComponent(_commands);
                     }
@@ -5065,7 +5055,7 @@ public class Entity : IMissionComponent
             yield return 0;
         }
     }
-    public static Entity NewRepairer(Vector2 _position, Vector2 _velocity, float _angle, List<Entity> _attackers, List<Entity> _supporters, EnemyObjective _commands, Team _team = Team.Hostile)
+    public static Entity NewRepairer(Vector2 _position, Vector2 _velocity, float _angle, List<Entity> _attackers, List<Entity> _supporters, Objectives _commands, Team _team = Team.Hostile)
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 200, Assets.Get(Sprites.TurretBase), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Repairer(_attackers, _supporters, _commands)));
@@ -5719,6 +5709,23 @@ public class FlameBolt : Entity
             {
                 nearestEnemy.ApplyWork(temp);
             }
+        }
+    }
+}
+public class EnemyObjective(Entity _entity, Entity _parent, Objectives _command)
+{
+    Objective currentObjective = null;
+    public void Update()
+    {
+        if (currentObjective == null || currentObjective.IsExpired)
+        {
+            _entity.GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+            _entity.RotateTowards(Util.ToAngle(_entity.Velocity));
+            currentObjective = _command.TryRetrieveAndInitialize(this, [ObjectiveTags.Enemy]);
+        }
+        else
+        {
+            currentObjective.IdleActivity(_entity);
         }
     }
 }
