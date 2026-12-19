@@ -2921,8 +2921,7 @@ public class Entity : IMissionComponent
         CD = [0];
         EnemyRange.particleVelocity = 250;
         float speed = 3;
-        EnemyObjective objective = new EnemyObjective(this, _parent.GetComponent<Objectives>());
-        Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
+        var objective = new EnemyObjective(this, _parent, [ObjectiveTags.Enemy], _parent.GetComponent<Objectives>());
         if (IsFriendly(Engine.SaveGame.Player))
         {
             speed = 7;
@@ -2980,9 +2979,7 @@ public class Entity : IMissionComponent
     {
         EnemyRange.particleVelocity = 60;
         Entity nearestEnemy = null;
-        Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
-        Objectives objective = _parent.GetComponent<Objectives>();
-        Objective currentObjective = null;
+        var objective = new EnemyObjective(this, _parent, [ObjectiveTags.Support], _parent.GetComponent<Objectives>());
         while (true)
         {
             if (Health <= 0) { yield return 0; continue; }
@@ -2990,16 +2987,7 @@ public class Entity : IMissionComponent
             Vector2 normalizedAcceleration = GetNormalizedAcceleration();
             if(_parent != null)
             {
-                if (currentObjective == null || currentObjective.IsExpired)
-                {
-                    GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
-                    RotateTowards(Util.ToAngle(Velocity));
-                    currentObjective = objective.TryRetrieveAndInitialize(this, [ObjectiveTags.Support]);
-                }
-                else
-                {
-                    currentObjective.IdleActivity(this);
-                }
+                objective.Update();
             }
             else
             {
@@ -5712,16 +5700,17 @@ public class FlameBolt : Entity
         }
     }
 }
-public class EnemyObjective(Entity _entity, Entity _parent, Objectives _command)
+public class EnemyObjective(Entity _entity, Entity _parent, List<ObjectiveTags> _tags, Objectives _command)
 {
     Objective currentObjective = null;
+    Vector2 randomOffset = Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * 60;
     public void Update()
     {
         if (currentObjective == null || currentObjective.IsExpired)
         {
-            _entity.GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(Position, _parent.Position + randomOffset) / 50, 5));
+            _entity.GoToPosition(_parent.Position + randomOffset, Math.Min(Vector2.Distance(_entity.Position, _parent.Position + randomOffset) / 50, 5));
             _entity.RotateTowards(Util.ToAngle(_entity.Velocity));
-            currentObjective = _command.TryRetrieveAndInitialize(this, [ObjectiveTags.Enemy]);
+            currentObjective = _command.TryRetrieveAndInitialize(_entity, _tags);
         }
         else
         {
