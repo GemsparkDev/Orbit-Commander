@@ -191,8 +191,29 @@ public class CollectScrap(Entity _parent) : Objective([ObjectiveTags.Support])
         }
     }
 }
+public class ProduceScrap(ref int _scrap, Entity _parent) : Objective([ObjectiveTags.Logistic])
+{
+    private Entity scrap = null;
+    public override bool Assign(Entity _entity)
+    {
+        if(Entity != null)
+        {
+            return false;
+        }
+        Entity = _parent;
+        scrap = ItemFactory.NewScrap(_parent.Position, Vector2.Zero, 0);
+        Engine.SaveGame.CurrentMission.Add(scrap);
+        return true;
+    }
+
+    public override void IdleActivity(Entity _entity)
+    {
+        scrap.Velocity = (_parent.Position - scrap.Position) / 100;
+    }
+}
 public enum ObjectiveTags
 {
     Enemy,
     Support,
+    Logistic,
 }
