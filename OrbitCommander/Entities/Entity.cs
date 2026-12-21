@@ -4879,7 +4879,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> ControlCenter(Objectives commands)
     {
-        float resources = 100;
+        var resources = GetComponent<Smelt>();
         float attackDronesMade = 0;
         int prevHealth = Health;
         List<Entity> attackDrones =
@@ -4928,20 +4928,20 @@ public class Entity : IMissionComponent
                 salvagedEnemies.Remove(salvagedEnemies[0]);
 
             }), //Repair an enemy
-            (delegate{ return (resources / 20 - 1) / (attackDrones.Count + 1); }, 5,
+            (delegate{ return (resources.Value / 20 - 1) / (attackDrones.Count + 1); }, 5,
             delegate
             {
-                resources--;
+                resources.Value--;
                 var fighter = NewFighter(Position, Velocity, 0, Team);
                 attackDrones.Add(fighter);
                 Engine.SaveGame.CurrentMission.Add(fighter);
                 fighter.AddComponent(commands);
                 attackDronesMade++;
             }), //Create a fighter
-            (delegate{ return (resources / 20 - 1) / (supportDrones.Count + 1) * (attackDronesMade + 1) / (attackDrones.Count + 1); }, 5,
+            (delegate{ return (resources.Value / 20 - 1) / (supportDrones.Count + 1) * (attackDronesMade + 1) / (attackDrones.Count + 1); }, 5,
             delegate
             {
-                resources--;
+                resources.Value--;
                 var scrapper = NewScrapper(Position, Velocity, 0, Team, this);
                 supportDrones.Add(scrapper);
                 scrapper.AddComponent(commands);
@@ -4991,7 +4991,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
         var objective = new Objectives();
-        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter(objective))).AddComponent(objective);
+        enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter(objective))).AddComponent(objective).AddComponent(new Smelt() { Value = 100 });
         return enemy;
     }
     IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, Objectives _commands)

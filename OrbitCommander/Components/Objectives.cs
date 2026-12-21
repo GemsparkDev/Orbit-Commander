@@ -191,24 +191,39 @@ public class CollectScrap(Entity _parent) : Objective([ObjectiveTags.Support])
         }
     }
 }
-public class ProduceScrap(ref int _scrap, Entity _parent) : Objective([ObjectiveTags.Logistic])
+public class ProduceScrap() : Objective([ObjectiveTags.Logistic, ObjectiveTags.Support])
 {
     private Entity scrap = null;
     public override bool Assign(Entity _entity)
     {
         if(Entity != null)
         {
+            if(Vector2.Distance(_entity.Position, scrap.Position) > 100)
+            {
+                _entity.GoToPosition(scrap.Position, 5);
+                return false;
+            }
+            Entity = _entity;
+            return true;
+        }
+        var comp = _entity.GetComponent<Smelt>();
+        if(comp == null || comp.Value < 1)
+        {
             return false;
         }
-        Entity = _parent;
-        scrap = ItemFactory.NewScrap(_parent.Position, Vector2.Zero, 0);
+        Entity = _entity;
+        scrap = ItemFactory.NewScrap(_entity.Position, Vector2.Zero, 0);
+        comp.Value--;
         Engine.SaveGame.CurrentMission.Add(scrap);
         return true;
     }
-
     public override void IdleActivity(Entity _entity)
     {
-        scrap.Velocity = (_parent.Position - scrap.Position) / 100;
+        if(scrap == null)
+        {
+            IsExpired = true;
+        }
+        scrap.Velocity = (_entity.Position - scrap.Position) / 100;
     }
 }
 public enum ObjectiveTags
