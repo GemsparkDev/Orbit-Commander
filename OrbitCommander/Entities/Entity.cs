@@ -4881,13 +4881,14 @@ public class Entity : IMissionComponent
     {
         var resources = GetComponent<Smelt>();
         float attackDronesMade = 0;
+        int shotsFired = 0;
         int prevHealth = Health;
         List<Entity> attackDrones =
         [
             NewSniper(Position, Velocity, 0, Team),
             NewSniper(Position, Velocity, 0, Team),
         ];
-        CD = [30];
+        CD = [30, 0, 0];
         List<SquadObjective> defense = [];
         List<Entity> supportDrones = [NewScrapper(Position, Velocity, 0, Team, this),];
         List<Entity> salvagedEnemies = [];
@@ -4982,6 +4983,18 @@ public class Entity : IMissionComponent
             {
                 //TODO: Add a repairer
                 CD[0] = 15 + 30 * Util.Random.NextSingle();
+            }
+            if(Vector2.Distance(Position, Player.Position) < 500 && resources.Value > 0 && CD[1] <= 0)
+            {
+                CD[2] += Engine.DeltaSeconds + Engine.DeltaSeconds * 3 / 100;
+                CD[1] = 0.05f;
+                Engine.SaveGame.CurrentMission.Add(Entity.NewPulseShot(Position, Vector2.Normalize(Player.Position - Position) * 10, Util.ToAngle(Player.Position - Position), 0, Team, 5, true));
+                shotsFired++;
+                if(shotsFired >= 100)
+                {
+                    shotsFired = 0;
+                    resources.Value -= 1;
+                }
             }
             prevHealth = Health;
             yield return 0;
