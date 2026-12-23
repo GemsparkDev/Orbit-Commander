@@ -343,4 +343,5 @@ public enum Tags : byte
     IsChild = 8,
     IsImmune = 16,
     OffsetGrapple = 32,
+    IsInfrastructure = 64,
 }

@@ -4981,7 +4981,21 @@ public class Entity : IMissionComponent
             }
             if (CD[0] <= 0)
             {
-                //TODO: Add a repairer
+                var landModules = Engine.SaveGame.CurrentMission.Entities.Where(x => x.HasTag(Tags.IsInfrastructure) && IsFriendly(x));
+                var planets = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).OrderBy(x => Vector2.Distance(Position, x.Position)).ToList();
+                for(int i = 0; i < planets.Count; i++)
+                {
+                    var randomAngle = Util.Random.NextSingle() * MathF.Tau;
+                    Vector2 pos = planets[i].Position + Util.ToUnitVector(randomAngle) * planets[i].ColliderRadius;
+                    if(landModules.Any(x => Vector2.Distance(x.Position, pos) < 100))
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        commands.AddObjective(new AssembleObjective(planets[i], pos, Vector2.Zero, )); //TODO: MAKE SURE ALL INFRASTRUCTURE HAS THE RIGHT TAG!!!
+                    }
+                }
                 CD[0] = 15 + 30 * Util.Random.NextSingle();
             }
             if(Vector2.Distance(Position, Player.Position) < 500 && resources.Value > 0 && CD[1] <= 0)

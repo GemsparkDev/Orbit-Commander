@@ -18,6 +18,10 @@ public class Objectives : IComponent
         returnObjective?.Assign(_entity);
         return returnObjective;
     }
+    public void AddObjective(Objective _objective)
+    {
+        objectives.Add(_objective);
+    }
     public void RemoveObjective(int index)
     {
         if(index >= objectives.Count)
