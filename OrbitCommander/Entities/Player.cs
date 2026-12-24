@@ -406,7 +406,7 @@ public class Player : Entity
         float sum = 0.75f;
         foreach (var p in planet)
         {
-            sum += p.ColliderRadius / (Vector2.Distance(p.Position, Position)) / 2;
+            sum += p.ColliderRadius / (Vector2.Distance(p.Position, Position));
         }
         Engine.Camera.Zoom = sum;
 

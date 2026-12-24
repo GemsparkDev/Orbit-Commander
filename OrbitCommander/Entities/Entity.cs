@@ -12,6 +12,7 @@ using System.Linq;
 using System.Diagnostics;
 using OrbitCommander.Core;
 using System.Data;
+using System.Data.SqlTypes;
 
 namespace OrbitCommander.Entities;
 
@@ -192,10 +193,16 @@ public class Entity : IMissionComponent
     {
         return components.ContainsKey(typeof(T));
     }
-    public T GetComponent<T>() where T : IComponent
-    {
-        components.TryGetValue(typeof(T), out IComponent comp);
-        return (T)comp;
+    public T GetComponent<T>() where T : class, IComponent
+    {   
+        if(components.TryGetValue(typeof(T), out IComponent comp))
+        {
+            return (T)comp;
+        }
+        else
+        {
+            return null;
+        }
     }
     public bool RemoveComponent<T>() where T : IComponent
     {
@@ -4099,6 +4106,7 @@ public class Entity : IMissionComponent
         var enemy = NewEnemy(position, velocity, angle, 1000, Assets.Get(Sprites.Mothership), Team.Friendly);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Mothership()));
         enemy.AddComponent(new Dockable(enemy, UI.MothershipMenu));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> Turret()
@@ -4142,6 +4150,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(position, velocity, angle, 400, Assets.Get(Sprites.TurretBase), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Turret()));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     public static Entity NewTurret(Vector2 position, Vector2 velocity, float angle)
@@ -4234,6 +4243,7 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Orbiter()));
         enemy.AddComponent(new Dockable(enemy, UI.MothershipMenu));
         enemy.AngularVelocity = -0.01f;
+
         return enemy;
     }
     IEnumerable<int> PickupDrone(float _distance)
@@ -4385,6 +4395,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(position, velocity, angle, 600, Assets.Get(Sprites.Miner), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Miner()));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     public static Entity NewMiner(Vector2 position, Vector2 velocity, float angle)
@@ -4467,6 +4478,7 @@ public class Entity : IMissionComponent
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.MakeshiftMothership()).AddBehaviour(enemy.EnemyDeath()));
         enemy.AddComponent(new Dockable(enemy, UI.MothershipMenu));
         enemy.AddTag(Tags.IsImportant);
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> LargeMiner()
@@ -4574,6 +4586,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(position, velocity, angle, 500, Assets.Get(Sprites.LargeMiner), Team.Hostile);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.LargeMiner()));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> LargeMinerArm(float _pos, Entity _parent)
@@ -4626,6 +4639,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(position, velocity, angle, 200, Assets.Get(Sprites.LargeMinerArm), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.LargeMinerArm(_pos, _parent)));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> WarpGate()
@@ -4697,6 +4711,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(position, velocity, angle, 1000, Assets.Get(Sprites.WarpGate), Team.Friendly);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.WarpGate()));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> QuantumResonator()
@@ -4780,6 +4795,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 400, Assets.Get(Sprites.Communicator), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Communicator()).AddBehaviour(enemy.EnemyDeath()));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> MassRelay()
@@ -4838,6 +4854,7 @@ public class Entity : IMissionComponent
         var enemy = NewEnemy(_position, _velocity, _angle, 200, Assets.Get(Sprites.MassRelayOne), Team.Friendly);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.MassRelay()));
         enemy.AddComponent(new Dockable(enemy, UI.MothershipMenu));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> MeshNetworkNode()
@@ -4875,6 +4892,7 @@ public class Entity : IMissionComponent
         var enemy = NewEnemy(_position, _velocity, _angle, 1000, Assets.Get(Sprites.Mothership), Team.Hostile);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.MeshNetworkNode()));
         enemy.AddComponent(new Dockable(enemy, UI.HackMenu, false));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> ControlCenter(Objectives commands)
@@ -4897,7 +4915,8 @@ public class Entity : IMissionComponent
             Engine.SaveGame.CurrentMission.Add(drone);
             drone.AddComponent(commands);
         }
-        foreach(var drone in supportDrones)
+        Entity repairer(Vector2 _position, Vector2 _velocity, float _angle, Team _team) => NewRepairer(_position, _velocity, _angle, attackDrones, supportDrones, commands, _team);
+        foreach (var drone in supportDrones)
         {
             Engine.SaveGame.CurrentMission.Add(drone);
             drone.AddComponent(commands);
@@ -4993,7 +5012,7 @@ public class Entity : IMissionComponent
                     }
                     else
                     {
-                        commands.AddObjective(new AssembleObjective(planets[i], pos, Vector2.Zero, )); //TODO: MAKE SURE ALL INFRASTRUCTURE HAS THE RIGHT TAG!!!
+                        commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, repairer));
                     }
                 }
                 CD[0] = 15 + 30 * Util.Random.NextSingle();
@@ -5019,6 +5038,7 @@ public class Entity : IMissionComponent
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
         var objective = new Objectives();
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.ControlCenter(objective))).AddComponent(objective).AddComponent(new Smelt() { Value = 100 });
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> Repairer(List<Entity> _attackers, List<Entity> _supporters, Objectives _commands)
@@ -5074,6 +5094,7 @@ public class Entity : IMissionComponent
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 200, Assets.Get(Sprites.TurretBase), _team);
         enemy.AddComponent(new Behaviour().AddBehaviour(enemy.Repairer(_attackers, _supporters, _commands)));
+        enemy.AddTag(Tags.IsInfrastructure);
         return enemy;
     }
     IEnumerable<int> CrashedShip()

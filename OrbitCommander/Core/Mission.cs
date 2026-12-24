@@ -38,8 +38,8 @@ public class Mission
         (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 800, [], 0, 2000, 0),
         delegate(){Entity m; 
         return new Mission([
-            new Planet(new Vector2(1000, 0), Planet.GetOrbitalVelocity(new Vector2(1000, 0), Vector2.Zero, 10000), 250, 1.5f, false, Color.Cyan),
-            new Planet(Vector2.Zero, Vector2.Zero, 10000, 8, true, Color.Cyan),
+            new Planet(new Vector2(2000, 0), Planet.GetOrbitalVelocity(new Vector2(2000, 0), Vector2.Zero, 20000), 500, 3f, false, Color.Cyan),
+            new Planet(Vector2.Zero, Vector2.Zero, 20000, 16, true, Color.Cyan),
             new IntroCutscene(RestartCutscene),
             new Tip("WASD to move, Space to dock and undock.\nRmb to collect scrap, Lmb to shoot.", new Vector2(0, -500)),
             ItemFactory.NewScrap(new Vector2(0, -8*50), new Vector2(10, -10), 0.07f),

@@ -165,7 +165,7 @@ public static class UI
     public static int windowType = 1;
     public static readonly Vector2[] resolutions = [new Vector2(1920, 1080), new Vector2(640, 480)];
     public static int selectedResolution = 0;
-    public static readonly Modules[] setModules = [Modules.Hull, Modules.PrismArray, Modules.Engines, Modules.CloakingModifier, Modules.Dash];
+    public static readonly Modules[] setModules = [Modules.Hull, Modules.Basic, Modules.Engines, Modules.TargettingModifier, Modules.Assault];
 
     public static void AddUIElements()
     {

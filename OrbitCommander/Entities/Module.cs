@@ -340,7 +340,7 @@ public class StandardEngine() : Module(Modules.Engines, Sprites.Engines, "Engine
         engineParticles.speedOfEmission = Math.Max(450f * fuseRatio * engineTimeModifier, 10);
         if (Player.EngineDirection != Vector2.Zero)
         {
-            Player.Velocity += Vector2.Normalize(Player.EngineDirection) * 24 * Engine.DeltaSeconds * engineTimeModifier * fuseRatio / (Player.leashedMaterials.Count + 2);
+            Player.Velocity += Vector2.Normalize(Player.EngineDirection) * 8 * Engine.DeltaSeconds * engineTimeModifier * fuseRatio / (Player.leashedMaterials.Count + 2);
             engineParticles.position = Player.Position - Vector2.Normalize(Player.EngineDirection) * 8 - Player.Velocity;
             engineParticles.sprayAngle = Util.ToAngle(Player.EngineDirection) + MathF.PI;
         }
