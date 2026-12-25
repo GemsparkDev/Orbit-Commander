@@ -41,13 +41,9 @@ internal class WaveSpawner : IMissionComponent
     private int currentBoss;
     public float TimerModifier { get; set; }
     public int EnemiesSpawned { get; set; } = 0;
-    public int Wave { get { return Engine.SaveGame.CurrentMission.Wave; } set { Engine.SaveGame.CurrentMission.Wave = value; } }
-    public void Draw(SpriteBatch _spriteBatch)
-    {
-    }
-    public void Initialize()
-    {
-    }
+    public static int Wave { get => Engine.SaveGame.CurrentMission.Wave; set => Engine.SaveGame.CurrentMission.Wave = value; }
+    public void Draw(SpriteBatch _spriteBatch) { }
+    public void Initialize() { }
     public void Update()
     {
         var isReady = true;
@@ -111,7 +107,7 @@ internal class WaveSpawner : IMissionComponent
             Wave++;
             foreach (var pickup in Engine.SaveGame.CurrentMission.Entities.Where(x => !x.HasTag(Tags.IsImmune)))
             {
-                if (pickup is Pickup && Util.Random.NextSingle() > 0.4f + Engine.SaveGame.CurrentMission.GetAtmospherePressure(pickup))
+                if (pickup is Pickup && Util.Random.NextSingle() > 0.4f + Util.GetAtmospherePressure(pickup))
                 {
                     pickup.Collide(4);
                 }
@@ -128,7 +124,7 @@ internal class WaveSpawner : IMissionComponent
             //First mission should not spawn bosses
             if (Wave % 15 == 0 && missions[Engine.SaveGame.CurrentMissionIndex].data.PlayerProgression > 1)
             {
-                var pos = Engine.SaveGame.CurrentMission.NewSpawnLocation();
+                var pos = Util.NewSpawnLocation();
                 Entity boss = bosses[currentBoss](pos, Vector2.Zero, MathF.Atan2(-pos.X, pos.Y), Team.Hostile);
                 enemiesSpawned.Add(boss);
                 EnemiesSpawned = 1;
@@ -174,7 +170,7 @@ internal class WaveSpawner : IMissionComponent
                         }
                         else
                         {
-                            pos = Engine.SaveGame.CurrentMission.NewSpawnLocation();
+                            pos = Util.NewSpawnLocation();
                             squadLeader = null;
                             count = 0;
                         }

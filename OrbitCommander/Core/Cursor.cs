@@ -125,7 +125,7 @@ public class Cursor(Vector2 _center)
                 newPosition += relativePosition;
                 continue;
             }
-            for (i = i; i < distance; i += 4)
+            for (; i < distance; i += 4)
             {
                 float lerp = i / distance;
                 //TODO; Figure out why the color isn't smooth.

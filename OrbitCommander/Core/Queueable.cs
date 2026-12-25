@@ -133,16 +133,16 @@ public class SmeltQueue : Queueable
     {
         //TODO: Figure out how to rework this
         throw new NotImplementedException();
-        if (pickup.Item is Module)
-        {
-            //Engine.SaveGame.Scrap += 3;
-        }
-        else
-        {
-            //Engine.SaveGame.Scrap += 2;
-        }
-        pickup.Item.isExpired = true;
-        pickup.Item = null;
+        //if (pickup.Item is Module)
+        //{
+        //    Engine.SaveGame.Scrap += 3;
+        //}
+        //else
+        //{
+        //    //Engine.SaveGame.Scrap += 2;
+        //}
+        //pickup.Item.isExpired = true;
+        //pickup.Item = null;
     }
     protected override bool CanConstruct()
     {

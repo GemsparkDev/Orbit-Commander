@@ -18,7 +18,7 @@ namespace OrbitCommander.Entities;
 
 public class Entity : IMissionComponent
 {
-    public Player Player => Engine.SaveGame.Player;
+    public static Player Player => Engine.SaveGame.Player;
     //TODO: Make sure to add null checks to all these!
     public Transform Transform { get; private set; } //All game entities have transforms
     public Vector2 Position { get => Transform.Position; set => Transform.Position = value; }
@@ -137,13 +137,10 @@ public class Entity : IMissionComponent
         //{
             //return;
         //}
-        var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetNormalizedAcceleration() * 15f);
+        var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetAcceleration() * 15f);
         Velocity += targetVector * speed * Engine.DeltaSeconds * 10;
     }
-    public Vector2 GetNormalizedAcceleration()
-    {
-        return Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(Position);
-    }
+    public Vector2 GetAcceleration() => Util.GetAcceleration(Position);
     public void DrawLine(float _angle, float _cooldown, float _maxCooldown)
     {
         Vector2 dir = Util.ToUnitVector(_angle);
@@ -168,7 +165,7 @@ public class Entity : IMissionComponent
         {
             rand = new Vector2((Util.Random.NextSingle() * 2 - 1) * 8 * 50 * 3, (Util.Random.NextSingle() * 2 - 1) * 8 * 50 * 3);
         }
-        while (Engine.SaveGame.CurrentMission.IsColliding(rand, Vector2.Zero, ColliderRadius, false, out float _) != null);
+        while (Util.IsColliding(rand, Vector2.Zero, ColliderRadius, false, out float _) != null);
         return rand;
     }
     public virtual void Update()
@@ -335,7 +332,7 @@ public class Entity : IMissionComponent
             if (isExpired && !hasDroppedItem)
             {
                 hasDroppedItem = true;
-                Engine.SaveGame.CurrentMission.Add(_action(Position, GetNormalizedAcceleration() * 10, AngularVelocity));
+                Engine.SaveGame.CurrentMission.Add(_action(Position, GetAcceleration() * 10, AngularVelocity));
             }
             yield return 0;
         }
@@ -458,7 +455,7 @@ public class Entity : IMissionComponent
                 }
                 Vector2 targetVector = playerIterativePosition - Position;
                 targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
-                Vector2 gravityForce = GetNormalizedAcceleration();
+                Vector2 gravityForce = GetAcceleration();
                 float theta = MathF.Atan2(gravityForce.Y, gravityForce.X);
 
                 GoToPosition(nearestEnemy.Position + 100 * new Vector2(MathF.Cos(theta), MathF.Sin(theta)), speed);
@@ -532,11 +529,11 @@ public class Entity : IMissionComponent
                 {
                     if (Engine.SaveGame.GiveWeapon)
                     {
-                        Engine.SaveGame.CurrentMission.Add(new Missile() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Missile() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                     else
                     {
-                        Engine.SaveGame.CurrentMission.Add(new SummonShield() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new SummonShield() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                 }
             }
@@ -634,7 +631,7 @@ public class Entity : IMissionComponent
             else if (chargeCooldown < 0)
             {
                 Velocity *= 0.9f;
-                Vector2 gravityForce = GetNormalizedAcceleration();
+                Vector2 gravityForce = GetAcceleration();
                 float theta = MathF.Atan2(gravityForce.X, -gravityForce.Y);
                 if (chargingWindup == 1)
                 {
@@ -675,7 +672,7 @@ public class Entity : IMissionComponent
                 {
                     accelerationVector = normalAccelerationVector * 0.75f;
                 }
-                Velocity += accelerationVector + GetNormalizedAcceleration() * 2;
+                Velocity += accelerationVector + GetAcceleration() * 2;
                 AngularVelocity = Velocity.Length() / 100;
                 if (MathF.Abs(angleRateOfChange) < 0.5f && Vector2.Dot(targetVector, Velocity) < 10)
                 {
@@ -704,11 +701,11 @@ public class Entity : IMissionComponent
                 SoundManager.PlaySound(Assets.Get(Sound.Death), Position);
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new Shotgun() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new Shotgun() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new AmplifyingModifier() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new AmplifyingModifier() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             yield return 0;
@@ -743,7 +740,7 @@ public class Entity : IMissionComponent
         {
             Velocity *= 0.8f;
             var _ = (parent != null) ? AddTag(Tags.IsChild) : RemoveTag(Tags.IsChild);
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration();
+            Vector2 normalizedAcceleration = GetAcceleration();
             if (Health <= 0)
             {
                 if (!hasExploded)
@@ -888,7 +885,7 @@ public class Entity : IMissionComponent
         {
             nearestPickup = Engine.SaveGame.CurrentMission.NearestItem(this, true);
             Vector2 relativePosition = Player.Position + Player.Velocity - Position - Velocity;
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration();
+            Vector2 normalizedAcceleration = GetAcceleration();
             targetAngle = MathF.Atan2(relativePosition.X, -relativePosition.Y);
             if (Health >= MaxHealth / 2 || CD[1] > 0)
             {
@@ -922,7 +919,7 @@ public class Entity : IMissionComponent
                 }
                 else
                 {
-                    Vector2 targetLocation = Player.Position + Vector2.Normalize(Player.Velocity) * 250 + Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(Player.Position) * 50;
+                    Vector2 targetLocation = Player.Position + Vector2.Normalize(Player.Velocity) * 250 + Util.GetAcceleration(Player.Position) * 50;
                     float speed = 8 - 5 / ((targetLocation - Position).Length() / 75 + 1);
                     GoToPosition(targetLocation, speed);
                 }
@@ -1136,7 +1133,7 @@ public class Entity : IMissionComponent
             }
             float angleRateOfChange = (targetAngle - MathF.Atan2(futureTargetVector.X, -futureTargetVector.Y)) / Engine.DeltaSeconds;
             //Note: Add bonus to speed if moving very fast toward planet
-            Vector2 accelerationVector = normalAcceleration * closingVelocity * angleRateOfChange * 2 * Engine.DeltaSeconds + GetNormalizedAcceleration() * 2;
+            Vector2 accelerationVector = normalAcceleration * closingVelocity * angleRateOfChange * 2 * Engine.DeltaSeconds + GetAcceleration() * 2;
             if (accelerationVector.LengthSquared() > 1f)
             {
                 accelerationVector = Vector2.Normalize(accelerationVector);
@@ -1184,16 +1181,16 @@ public class Entity : IMissionComponent
                     if (Engine.SaveGame.GiveWeapon)
                     {
                         //TODO: Move crossbow drop to better fitting boss 
-                        Engine.SaveGame.CurrentMission.Add(new Crossbow() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Crossbow() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                     else
                     {
-                        Engine.SaveGame.CurrentMission.Add(new PlasmaEngine() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new PlasmaEngine() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position, GetNormalizedAcceleration() * 10, AngularVelocity));
+                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position, GetAcceleration() * 10, AngularVelocity));
                 }
             }
             engineParticles.sprayAngle = (Angle + MathF.PI) * 180 / MathF.PI;
@@ -1299,7 +1296,7 @@ public class Entity : IMissionComponent
                 {
                     CD[0] = 1;
                     RevealDuration += 0.1f;
-                    var p1 = NewExplosive(Position, Velocity + GetNormalizedAcceleration() * 160, Util.OneToNegOne() * MathF.PI, Util.OneToNegOne(), Team, damage, 100, false, 2);
+                    var p1 = NewExplosive(Position, Velocity + GetAcceleration() * 160, Util.OneToNegOne() * MathF.PI, Util.OneToNegOne(), Team, damage, 100, false, 2);
                     p1.TimeLeft = 10;
                     Engine.SaveGame.CurrentMission.Add(p1);
                     SoundManager.PlaySound(Assets.Get(Sound.LMGFire), Position);
@@ -1326,11 +1323,11 @@ public class Entity : IMissionComponent
                 SoundManager.PlaySound(Assets.Get(Sound.Death), Position);
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new GrenadeLauncher() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new GrenadeLauncher() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new StealthHull() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new StealthHull() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             yield return 0;
@@ -1386,10 +1383,10 @@ public class Entity : IMissionComponent
             }
             EnemyRange.particleVelocity = 400 * rangeFactor;
             time += Engine.DeltaSeconds;
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration();
+            Vector2 normalizedAcceleration = GetAcceleration();
             Vector2 relativeVelocity = Player.Velocity - Velocity;
             Vector2 relativePosition = Player.Position - Position;
-            var playerAcceleration = Vector2.Normalize(Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(Player.Position));
+            var playerAcceleration = Vector2.Normalize(Util.GetAcceleration(Player.Position));
             Vector2 relativeTargetPosition = relativePosition + new Vector2(playerAcceleration.Y, -playerAcceleration.X) * 100 * sign + normalizedAcceleration * 20;
             Vector2 playerIterativePosition = Player.Position;
             float timeToHit = MathF.Sqrt(Vector2.DistanceSquared(Position, playerIterativePosition)) / 8;
@@ -1429,7 +1426,7 @@ public class Entity : IMissionComponent
                 }
                 isExpired = true;
                 SoundManager.PlaySound(Assets.Get(Sound.Death), Position);
-                Engine.SaveGame.CurrentMission.Add(new Flamethrower() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                Engine.SaveGame.CurrentMission.Add(new Flamethrower() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
             }
             yield return 0;
         }
@@ -1470,7 +1467,7 @@ public class Entity : IMissionComponent
 
             Vector2 relativeVelocity = Player.Velocity - Velocity;
             Vector2 relativePosition = Player.Position - Position;
-            Vector2 relativeTargetPosition = relativePosition + Vector2.Normalize(Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(Player.Position)) * 250;
+            Vector2 relativeTargetPosition = relativePosition + Vector2.Normalize(Util.GetAcceleration(Player.Position)) * 250;
             Vector2 playerIterativePosition = Player.Position;
             float timeToHit = MathF.Sqrt(Vector2.DistanceSquared(Position, playerIterativePosition)) / 15;
             playerIterativePosition += relativeVelocity * timeToHit;
@@ -1543,7 +1540,7 @@ public class Entity : IMissionComponent
                 }
                 isExpired = true;
                 SoundManager.PlaySound(Assets.Get(Sound.Death), Position);
-                Engine.SaveGame.CurrentMission.Add(new Fireball() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                Engine.SaveGame.CurrentMission.Add(new Fireball() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
             }
             yield return 0;
         }
@@ -1577,17 +1574,17 @@ public class Entity : IMissionComponent
                     Explode(0, 0);
                     if (Engine.SaveGame.GiveWeapon)
                     {
-                        Engine.SaveGame.CurrentMission.Add(new Spiral() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Spiral() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                     else
                     {
-                        Engine.SaveGame.CurrentMission.Add(new CreateFighter() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new CreateFighter() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                 }
                 else
                 {
                     Velocity = Vector2.Normalize(Velocity) * Math.Clamp(Velocity.Length(), 1, 12);
-                    Velocity += direction * MathF.Min((Engine.SaveGame.Player.Position - Position).Length(), 100) / 3 * Engine.DeltaSeconds + GetNormalizedAcceleration() * Velocity.Length() * 60 * Engine.DeltaSeconds;
+                    Velocity += direction * MathF.Min((Engine.SaveGame.Player.Position - Position).Length(), 100) / 3 * Engine.DeltaSeconds + GetAcceleration() * Velocity.Length() * 60 * Engine.DeltaSeconds;
                     if (CD[0] <= 0 && Vector2.Distance(Engine.SaveGame.Player.Position, Position) < 450 && Vector2.Dot(Velocity, Engine.SaveGame.Player.Position - Position) / (Velocity.Length() * (Engine.SaveGame.Player.Position - Position).Length()) > 0.75f)
                     {
                         CD[0] = 0.8f;
@@ -1604,7 +1601,7 @@ public class Entity : IMissionComponent
                 if (Health > 0)
                 {
                     Velocity = Vector2.Normalize(Velocity) * Math.Clamp(Velocity.Length(), 1, 8);
-                    Velocity += direction * MathF.Min((Engine.SaveGame.Player.Position - Position).Length(), 100) / 8 * Engine.DeltaSeconds + GetNormalizedAcceleration() * Velocity.Length() * 60 * Engine.DeltaSeconds;
+                    Velocity += direction * MathF.Min((Engine.SaveGame.Player.Position - Position).Length(), 100) / 8 * Engine.DeltaSeconds + GetAcceleration() * Velocity.Length() * 60 * Engine.DeltaSeconds;
                     if (CD[0] <= 0 && Vector2.Distance(Engine.SaveGame.Player.Position, Position) < 300 && Vector2.Dot(Velocity, Engine.SaveGame.Player.Position - Position) / (Velocity.Length() * (Engine.SaveGame.Player.Position - Position).Length()) > 0.75f)
                     {
                         CD[0] = 1f;
@@ -1692,7 +1689,7 @@ public class Entity : IMissionComponent
             {
                 acceleration -= Util.ToUnitVector(Angle) * 30;
             }
-            Vector2 acc = GetNormalizedAcceleration();
+            Vector2 acc = GetAcceleration();
             acceleration += acc * 30;
             if (Vector2.Dot(-acc, Velocity) / acc.Length() > 4)
             {
@@ -1822,11 +1819,11 @@ public class Entity : IMissionComponent
                 isExpired = true;
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new SpewerModule() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new SpewerModule() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new Reflective() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new Reflective() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             Velocity *= Util.FIED(0.1f);
@@ -2044,16 +2041,16 @@ public class Entity : IMissionComponent
                 {
                     if (Engine.SaveGame.GiveWeapon)
                     {
-                        Engine.SaveGame.CurrentMission.Add(new GuidedRound() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new GuidedRound() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                     else
                     {
-                        Engine.SaveGame.CurrentMission.Add(new Decoy() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Decoy() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position, GetNormalizedAcceleration() * 10, AngularVelocity));
+                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position, GetAcceleration() * 10, AngularVelocity));
                 }
             }
             Velocity *= Util.FIED(0.15f);
@@ -2127,11 +2124,11 @@ public class Entity : IMissionComponent
                 SoundManager.PlaySound(Assets.Get(Sound.Explosion), Position);
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new SplitterModule() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new SplitterModule() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new Ablative() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new Ablative() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             targetAngle = Util.ToAngle(Velocity);
@@ -2239,7 +2236,7 @@ public class Entity : IMissionComponent
                 Vector2 relativePosition = nearestEnemy.Position - Position;
                 float distance = relativePosition.Length();
                 Vector2 velocityOffset = relativePosition * (distance - 150) / distance;
-                Velocity += velocityOffset * Engine.DeltaSeconds + GetNormalizedAcceleration() * 2;
+                Velocity += velocityOffset * Engine.DeltaSeconds + GetAcceleration() * 2;
                 if (CD[0] <= 0)
                 {
                     Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, Velocity + Util.ToUnitVector(Angle) * 7, Angle, Team, 6, 
@@ -2275,11 +2272,11 @@ public class Entity : IMissionComponent
                 Explode(10, ColliderRadius);
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new CrackShot() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new CrackShot() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new ProjectingModifier() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new ProjectingModifier() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             targetAngle = Util.ToAngle(targetVector);
@@ -2322,11 +2319,11 @@ public class Entity : IMissionComponent
                 {
                     if (Engine.SaveGame.GiveWeapon)
                     {
-                        Engine.SaveGame.CurrentMission.Add(new Fractal() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Fractal() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                     else
                     {
-                        Engine.SaveGame.CurrentMission.Add(new Turtle() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                        Engine.SaveGame.CurrentMission.Add(new Turtle() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                     }
                 }
             }
@@ -2363,7 +2360,7 @@ public class Entity : IMissionComponent
                     Vector2 relativePosition = nearestEnemy.Position - Position;
                     float distance = relativePosition.Length();
                     Vector2 velocityOffset = relativePosition * (distance - 150) / distance;
-                    Velocity += (velocityOffset + GetNormalizedAcceleration() * 60 + Vector2.Normalize(new Vector2(relativePosition.Y, -relativePosition.X)) * 25 * direction) * Engine.DeltaSeconds;
+                    Velocity += (velocityOffset + GetAcceleration() * 60 + Vector2.Normalize(new Vector2(relativePosition.Y, -relativePosition.X)) * 25 * direction) * Engine.DeltaSeconds;
                     if (CD[0] <= 0)
                     {
                         List<Func<Vector2, Vector2, float, Entity>> splitters = [];
@@ -2548,8 +2545,8 @@ public class Entity : IMissionComponent
                 Explode(10, ColliderRadius);
                 _cog.isExpired = true;
                 isExpired = true;
-                Engine.SaveGame.CurrentMission.Add(Pickup.NewSpecializedParts(Position, GetNormalizedAcceleration() * 10, Angle, 0.1f));
-                Engine.SaveGame.CurrentMission.Add(new OrionEngine() { Position = Position, Velocity = GetNormalizedAcceleration() * 5, AngularVelocity = AngularVelocity });
+                Engine.SaveGame.CurrentMission.Add(Pickup.NewSpecializedParts(Position, GetAcceleration() * 10, Angle, 0.1f));
+                Engine.SaveGame.CurrentMission.Add(new OrionEngine() { Position = Position, Velocity = GetAcceleration() * 5, AngularVelocity = AngularVelocity });
             }
             targetAngle = Util.ToAngle(Velocity);
             RotateTowards(targetAngle);
@@ -2643,7 +2640,7 @@ public class Entity : IMissionComponent
                 }
             }
             float speed = (relativePosition).Length() / 75;
-            Vector2 gravityForce = GetNormalizedAcceleration();
+            Vector2 gravityForce = GetAcceleration();
             float theta = MathF.Atan2(gravityForce.Y, gravityForce.X);
             GoToPosition(nearestEnemy.Position + 100 * new Vector2(MathF.Cos(theta), MathF.Sin(theta)), speed);
             if (Health <= 0)
@@ -2653,11 +2650,11 @@ public class Entity : IMissionComponent
                 SoundManager.PlaySound(Assets.Get(Sound.Explosion), Position);
                 if (Engine.SaveGame.GiveWeapon)
                 {
-                    Engine.SaveGame.CurrentMission.Add(new GuidedRound() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new GuidedRound() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
                 else
                 {
-                    Engine.SaveGame.CurrentMission.Add(new CloakingModifier() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                    Engine.SaveGame.CurrentMission.Add(new CloakingModifier() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
                 }
             }
             if (Vector2.DistanceSquared(Position, nearestEnemy.Position) > 250 * 250)
@@ -2803,7 +2800,7 @@ public class Entity : IMissionComponent
             }
             else if (phase == 2)
             {
-                randomPos = Vector2.Normalize(GetNormalizedAcceleration()) * 500;
+                randomPos = Vector2.Normalize(GetAcceleration()) * 500;
                 DrawLine(Angle, CD[0], 1.5f);
                 if (CD[0] <= 0)
                 {
@@ -2828,7 +2825,7 @@ public class Entity : IMissionComponent
             }
             else
             {
-                Velocity += (nearestEnemy.Position + Vector2.Normalize(GetNormalizedAcceleration()) * 200 - Position) / 100;
+                Velocity += (nearestEnemy.Position + Vector2.Normalize(GetAcceleration()) * 200 - Position) / 100;
                 Velocity *= Util.FIED(0.15f);
                 Angle = Util.ToAngle(nearestEnemy.Position - Position);
                 if (CD[1] <= 0)
@@ -2928,7 +2925,7 @@ public class Entity : IMissionComponent
         CD = [0];
         EnemyRange.particleVelocity = 250;
         float speed = 3;
-        var objective = new EnemyObjective(this, _parent, [ObjectiveTags.Enemy], _parent.GetComponent<Objectives>());
+        var objective = new EnemyObjective(this, _parent, [ObjectiveTags.Enemy], _parent?.GetComponent<Objectives>());
         if (IsFriendly(Engine.SaveGame.Player))
         {
             speed = 7;
@@ -2938,7 +2935,7 @@ public class Entity : IMissionComponent
         {
             if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration();
+            Vector2 normalizedAcceleration = GetAcceleration();
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             if (nearestEnemy == null)
             {
@@ -2991,7 +2988,7 @@ public class Entity : IMissionComponent
         {
             if (Health <= 0) { yield return 0; continue; }
             Velocity *= 0.8f;
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration();
+            Vector2 normalizedAcceleration = GetAcceleration();
             if(_parent != null)
             {
                 objective.Update();
@@ -3019,8 +3016,8 @@ public class Entity : IMissionComponent
                         var targetDir = Vector2.Normalize(nearestEnemy.Position - Position);
                         float length = (nearestEnemy.Position - Position).Length();
                         nearestEnemy.Mine();
-                        Vector4 c1 = new Vector4(1, 1, 0, 1);
-                        Vector4 c2 = new Vector4(1, 0, 0, 0);
+                        var c1 = new Vector4(1, 1, 0, 1);
+                        var c2 = new Vector4(1, 0, 0, 0);
 
                         //With parent
                         GoToPosition(_parent.Position, 4);
@@ -3063,7 +3060,7 @@ public class Entity : IMissionComponent
             {
                 Vector2 targetVector = nearestEnemy.Position - Position + (nearestEnemy.Velocity - Velocity);
                 targetAngle = MathF.Atan2(targetVector.X, -targetVector.Y);
-                Vector2 gravityForce = GetNormalizedAcceleration();
+                Vector2 gravityForce = GetAcceleration();
                 float distSqr = Vector2.DistanceSquared(Position, nearestEnemy.Position);
                 if (distSqr > 500 * 500)
                 {
@@ -3116,7 +3113,7 @@ public class Entity : IMissionComponent
                 float timeToHit;
                 float prevTimeToHit = 0;
                 Vector2 iterativePosition = nearestEnemy.Position;
-                Vector2 gravityForce = GetNormalizedAcceleration();
+                Vector2 gravityForce = GetAcceleration();
                 for (int i = 0; i < 1; i++)
                 {
                     timeToHit = MathF.Sqrt(Vector2.DistanceSquared(Position, iterativePosition)) / 15;
@@ -3134,8 +3131,7 @@ public class Entity : IMissionComponent
                     Velocity += gravityForce * Engine.DeltaSeconds * 60 * 2;
                     if (CD[0] <= 0 && MathF.Abs(targetAngle - Angle) < 0.1f)
                     {
-                        var p = nearestEnemy as Player;
-                        if(p == null || p.invincibilityCd <= 0)
+                        if (nearestEnemy is not Player p || p.invincibilityCd <= 0)
                         {
                             Engine.SaveGame.CurrentMission.Add(NewAssassinShot(Position, Util.ToUnitVector(Angle) * 15, Angle, 0, Team, damage));
                             SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Position);
@@ -3385,10 +3381,10 @@ public class Entity : IMissionComponent
             if (Health <= 0) { yield return 0; continue; }
             Entity nearestEnemy = Engine.SaveGame.CurrentMission.NearestEnemy(this);
             Vector2 targetAcceleration = Vector2.Zero;
-            Vector2 normalizedAcceleration = GetNormalizedAcceleration() * 2;
+            Vector2 normalizedAcceleration = GetAcceleration() * 2;
             if (nearestEnemy != null)
             {
-                Vector2 Offset = Vector2.Normalize(Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(nearestEnemy.Position)) * 100;
+                Vector2 Offset = Vector2.Normalize(Util.GetAcceleration(nearestEnemy.Position)) * 100;
                 Vector2 relativePosition = Position - nearestEnemy.Position;
                 Vector2 targetLocation = relativePosition - Offset;
                 if (Vector2.Distance(nearestEnemy.Position + Offset, Position) < 50)
@@ -3549,7 +3545,7 @@ public class Entity : IMissionComponent
                 targetAngle = Util.ToAngle(Velocity);
             }
             RotateTowards(targetAngle, 0.1f);
-            Velocity += GetNormalizedAcceleration() * Engine.DeltaSeconds * 60;
+            Velocity += GetAcceleration() * Engine.DeltaSeconds * 60;
             Velocity *= Util.FIED(0.05f);
 
             if (nearestEnemy == null)
@@ -3591,7 +3587,7 @@ public class Entity : IMissionComponent
         while (true)
         {
             if (Health <= 0) { yield return 0; continue; }
-            Velocity += GetNormalizedAcceleration() * Engine.DeltaSeconds * 60;
+            Velocity += GetAcceleration() * Engine.DeltaSeconds * 60;
             Velocity *= 0.8f;
             if (trackTime > 0)
             {
@@ -3685,7 +3681,7 @@ public class Entity : IMissionComponent
         while (true)
         {
             if (Health <= 0) { yield return 0; continue; }
-            Velocity += GetNormalizedAcceleration() * Engine.DeltaSeconds * 60;
+            Velocity += GetAcceleration() * Engine.DeltaSeconds * 60;
             Velocity *= 0.8f;
             if (hookCooldown > 0)
             {
@@ -4093,7 +4089,8 @@ public class Entity : IMissionComponent
             {
                 SoundManager.PlaySound(Assets.Get(Sound.Beep), Position);
                 ParticleManager.Add(new Particle(null, 5, Position + new Vector2(0, -80), Velocity, Angle, 0, Color.Red, Color.Transparent) { drawText = "Alert: Enemies detected.\nDefend the mothership." });
-                var comp = new WaveSpawner(Util.T1, 1, false);
+                //var comp = new WaveSpawner(Util.T1, 1, false);
+                var comp = Entity.NewControlCenter(new Vector2(0, 3000), Planet.GetOrbitalVelocity(new Vector2(0, 3000), Vector2.Zero, 20000), 0);
                 Engine.SaveGame.CurrentMission.Add(comp);
                 comp.Initialize();
                 alert = true;
@@ -4173,7 +4170,7 @@ public class Entity : IMissionComponent
             EnemyRange.position = Position + offset;
             if (nearestEnemy != null)
             {
-                var relPos = Vector2.Normalize(nearestEnemy.Position - Position + Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(nearestEnemy.Position) * 1000);
+                var relPos = Vector2.Normalize(nearestEnemy.Position - Position + Util.GetAcceleration(nearestEnemy.Position) * 1000);
                 float distance = (nearestEnemy.Position - Position - dir * (Size / 2)).Length();
                 float dot = relPos.X * dir.X + relPos.Y * dir.Y;
                 float cross = relPos.X * gunDir.Y - gunDir.X * relPos.Y;
@@ -4373,7 +4370,7 @@ public class Entity : IMissionComponent
                 if (Health < MaxHealth - 15)
                     Collide(-15);
                 else if(Team == Team.Friendly)
-                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position + Util.ToUnitVector(Angle) * 20, GetNormalizedAcceleration() * 15 + new Vector2(Util.OneToNegOne(), -Util.Random.NextSingle()) * 5, AngularVelocity));
+                    Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(Position + Util.ToUnitVector(Angle) * 20, GetAcceleration() * 15 + new Vector2(Util.OneToNegOne(), -Util.Random.NextSingle()) * 5, AngularVelocity));
                 healTimer = 30;
             }
             Entity nearestPickup = Engine.SaveGame.CurrentMission.NearestItem(this, false);
@@ -4577,7 +4574,7 @@ public class Entity : IMissionComponent
                 isExpired = true;
                 Explode(10, ColliderRadius);
                 SoundManager.PlaySound(Assets.Get(Sound.Explosion), Position);
-                Engine.SaveGame.CurrentMission.Add(new SummonGrapplingHook() { Position = Position, Velocity = GetNormalizedAcceleration() * 10, AngularVelocity = AngularVelocity });
+                Engine.SaveGame.CurrentMission.Add(new SummonGrapplingHook() { Position = Position, Velocity = GetAcceleration() * 10, AngularVelocity = AngularVelocity });
             }
             yield return 0;
         }
@@ -5033,7 +5030,7 @@ public class Entity : IMissionComponent
             yield return 0;
         }
     }
-    public static Entity NewEnemySpawner(Vector2 _position, Vector2 _velocity, float _angle, Team _team = Team.Hostile)
+    public static Entity NewControlCenter(Vector2 _position, Vector2 _velocity, float _angle, Team _team = Team.Hostile)
     {
         var enemy = NewEnemy(_position, _velocity, _angle, 500, Assets.Get(Sprites.Orbiter), _team);
         var objective = new Objectives();
@@ -5557,7 +5554,7 @@ public class GrapplingHook : Entity
         public void ApplyForce(Vector2 _force) { }
     }
     public Entity Parent { get; set; }
-    private ILatchable target;
+    private LatchedEntity target;
     private float maxDistance = 800;
     public bool IsHooked => target != null;
     public GrapplingHook(Vector2 _position, Vector2 _velocity, float _angle, Entity _parent, Team _team = Team.Friendly)

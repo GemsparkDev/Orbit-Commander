@@ -172,7 +172,8 @@ public class Healing(float _duration) : Status(Sprites.HealingIcon)
 public class Berserk(float _timeLeft) : Status(Sprites.BerserkIcon)
 {
     private bool bonus = false;
-    float timeLeft = _timeLeft;
+    private float timeLeft = _timeLeft;
+    private float maxTimeLeft = _timeLeft;
     private ParticleEmitter effect = new ParticleEmitter(Assets.Get(Sprites.Circle), Vector2.Zero, 28.3f, Color.Red * 0.5f)
     { particleFadeToColor = Color.Transparent, particleTimeAlive = 0.5f, speedOfEmission = 0.25f };
     public override StatusType Type => StatusType.Berserk;
@@ -213,7 +214,7 @@ public class Berserk(float _timeLeft) : Status(Sprites.BerserkIcon)
     }
     public override void Reset()
     {
-        timeLeft = _timeLeft;
+        timeLeft = maxTimeLeft;
         bonus = true;
     }
     public override int SensingChange() => -1;

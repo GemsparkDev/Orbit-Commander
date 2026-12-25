@@ -7,7 +7,6 @@ using OrbitCommander.Particles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using static OrbitCommander.Core.Mission;
 
 namespace OrbitCommander.MissionComponents;
 internal class BossRush : IMissionComponent
@@ -18,7 +17,7 @@ internal class BossRush : IMissionComponent
         bosses.AddRange(Shuffle(Util.TierTwoBosses()));
         bosses.AddRange(Shuffle(Util.TierThreeBosses()));
 
-        var pos = Engine.SaveGame.CurrentMission.NewSpawnLocation();
+        var pos = Util.NewSpawnLocation();
         currentBoss = bosses[index](pos, Vector2.Zero, Util.ToAngle(pos), Team.Hostile);
         index++;
     }
@@ -52,7 +51,7 @@ internal class BossRush : IMissionComponent
             waveTimer = 30f;
             maxWaveTimer = waveTimer;
             Engine.SaveGame.CurrentMission.Wave++;
-            var pos = Engine.SaveGame.CurrentMission.NewSpawnLocation();
+            var pos = Util.NewSpawnLocation();
             currentBoss = bosses[index](pos, Vector2.Zero, Util.ToAngle(pos), Team.Hostile);
             index = (index + 1) % bosses.Count;
         }

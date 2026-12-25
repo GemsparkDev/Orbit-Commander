@@ -137,9 +137,9 @@ public class Engine : Game
             };
             UI.ApplyChanges.RisingInteract += delegate
             {
-                Self.Window.IsBorderless = UI.windowType == 1;
-                Self.graphics.IsFullScreen = UI.windowType == 2;
-                BackBuffer = UI.resolutions[UI.selectedResolution];
+                Self.Window.IsBorderless = UI.CurrentWindowType == 1;
+                Self.graphics.IsFullScreen = UI.CurrentWindowType == 2;
+                BackBuffer = UI.resolutions[UI.SelectedResolution];
             };
             UI.AddUIElements();
             Camera = new Camera(Vector2.Zero, (Vector2)(BackBuffer / 2), 1f, 0);
@@ -164,16 +164,16 @@ public class Engine : Game
     public static void Load()
     {
         throw new NotImplementedException();
-        if(Self.LoadingStage != LoadingStage.Complete) { return; }
-        string filePath = Path.Combine(Directory.GetCurrentDirectory(), $"Content\\Saves\\Save_{SaveSlot}.txt");
-        string text = "";
-        using (var outputFile = new StreamReader(filePath))
-        text = outputFile.ReadLine();
-        if (text != "")
-        {
-            //SaveGame = new SaveGame(text);
-            CurrentGameState.SwitchState(new MissionSelect());
-        }
+        //if(Self.LoadingStage != LoadingStage.Complete) { return; }
+        //string filePath = Path.Combine(Directory.GetCurrentDirectory(), $"Content\\Saves\\Save_{SaveSlot}.txt");
+        //string text = "";
+        //using (var outputFile = new StreamReader(filePath))
+        //text = outputFile.ReadLine();
+        //if (text != "")
+        //{
+        //    //SaveGame = new SaveGame(text);
+        //    CurrentGameState.SwitchState(new MissionSelect());
+        //}
     }
     public void QueueShaderException(IActor _exception)
     {

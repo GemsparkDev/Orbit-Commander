@@ -122,6 +122,7 @@ public class FadeIn : GameState
     public override void Initialize()
     {
         UI.TerminalMenu.IsEnabled = false;
+        UI.TacticalMenu.IsEnabled = false;
         base.Initialize();
     }
 }
@@ -133,6 +134,7 @@ public class MainMenu : GameState
         UI.MainGlobals.IsEnabled = true;
         SoundManager.ChangeTrack(Assets.Get(Sound.menu));
         UI.TerminalMenu.IsEnabled = true;
+        UI.TacticalMenu.IsEnabled = true;
         UI.TerminalMenu.CurrentTab = 0;
         UI.TerminalScreen.CurrentTab = 0;
         Engine.Camera.Position = Vector2.Zero;

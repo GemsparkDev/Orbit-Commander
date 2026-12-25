@@ -14,6 +14,7 @@ public static class UI
     public static Color UltraDark { get; } = new Color(26, 26, 26);
     //Real Windows
     public static TabbedWindow TerminalMenu { get; } = new TabbedWindow(new Vector2(0, -1 - (Assets.DimsOf(Sprites.Terminal).Y - Assets.DimsOf(Sprites.TerminalSlider).Y) * 4 / Engine.BackBuffer.Y), Assets.Get(Sprites.Terminal), null, null, null, null, Engine.RealUI) { Alignment = Alignment.Top, CurrentTab = 1 }; //0: Player / Fuse menu, 1: Keybind / Settings menu, 2: Floppy menu
+    public static Window TacticalMenu { get; } = new Window(new Vector2(1, 0), Assets.Get(Sprites.GargantuanPanel), Engine.RealUI) { Alignment = Alignment.Right };
 
     //Virtual Windows
     public static TabbedWindow MissionSelect { get; } = new TabbedWindow(new Vector2(-1, 0), Assets.Get(Sprites.GargantuanPanel), Assets.Get(Sprites.Tab), Assets.Get(Sprites.SelectedTab), Assets.Get(Sound.Interact), 2, Engine.VirtualUI)
@@ -30,7 +31,10 @@ public static class UI
     public static Window PickupDroneMenu { get; } = new Window(new Vector2(0, -0.5f), Assets.Get(Sprites.LargePanel), Engine.VirtualUI);
     public static TabbedWindow SavesMenu { get; } = new TabbedWindow(Vector2.Zero, Assets.Get(Sprites.GargantuanPanel), null, null, null, null, Engine.VirtualUI);
     public static TabbedWindow TerminalScreen { get; } = new TabbedWindow(TerminalMenu.UnitPosition, Assets.Get(Sprites.TerminalScreen), null, null, null, null, Engine.VirtualUI) { Alignment = TerminalMenu.Alignment };
-
+    //Tactical Menu
+    public static Button MapToggle { get; } = new Button(Vector2.Zero, Assets.Get(Sprites.SwitchOff), TacticalMenu, [0], Assets.Get(Sprites.SwitchOn));
+    public static Button SwapGuns { get; } = new Button(new Vector2(-100, 0), Assets.Get(Sprites.ApplyButton), TacticalMenu, [0], Assets.Get(Sprites.PressedApply)) { IsSwitch = false };
+    public static Button AimAssist { get; } = new Button(new Vector2(100, 0), Assets.Get(Sprites.SwitchOff), TacticalMenu, [0], Assets.Get(Sprites.SwitchOn));
     //Settings
     public static Button PatchedConicsToggle { get; } = new Button(new Vector2(TerminalMenu.Size.X/ 2.5f, -TerminalMenu.Size.Y/2 * 8 / 10), Assets.Get(Sprites.SwitchOn), TerminalMenu, [0], Assets.Get(Sprites.SwitchOff));
     public static Button ShaderToggle { get; } = new Button(new Vector2(TerminalMenu.Size.X / 2.5f, -TerminalMenu.Size.Y / 2 * 6 / 10), Assets.Get(Sprites.SwitchOn), TerminalMenu, [0], Assets.Get(Sprites.SwitchOff));
@@ -162,9 +166,10 @@ public static class UI
     public static ItemSlot<Module>[] ModuleSlots { get; private set; } = new ItemSlot<Module>[5];
 
     //Fields
-    public static int windowType = 1;
+    public static bool IsMap { get; set; } = false;
+    public static int CurrentWindowType { get; set; } = 1;
     public static readonly Vector2[] resolutions = [new Vector2(1920, 1080), new Vector2(640, 480)];
-    public static int selectedResolution = 0;
+    public static int SelectedResolution { get; set; } = 0;
     public static readonly Modules[] setModules = [Modules.Hull, Modules.Basic, Modules.Engines, Modules.TargettingModifier, Modules.Assault];
 
     public static void AddUIElements()
@@ -177,6 +182,9 @@ public static class UI
         var selectedTabTexture = Assets.Get(Sprites.SelectedTab);
         var selectSound = Assets.Get(Sound.Interact);
 
+        MapToggle.RisingInteract += delegate { IsMap = !IsMap; };
+        SwapGuns.RisingInteract += delegate { Engine.SaveGame.Player.SwapPrimary(); };
+        AimAssist.RisingInteract += delegate { Engine.SaveGame.Player.ToggleAimAssist(); };
         PatchedConicsToggle.RisingInteract += delegate
         {
             SaveGame.PatchedConics = !SaveGame.PatchedConics;
@@ -214,12 +222,12 @@ public static class UI
         SelectWindowType.ContinuousInteract += delegate
         {
             const int max = 2;
-            windowType = (int)Math.Round(SelectWindowType.Value * max);
+            CurrentWindowType = (int)Math.Round(SelectWindowType.Value * max);
         }; //Write to config?
         SelectResolution.ContinuousInteract += delegate
         {
-            selectedResolution = (int)Math.Round(SelectResolution.Value * (resolutions.Length - 1));
-            Resolution.Text = $"{resolutions[selectedResolution].X} x {resolutions[selectedResolution].Y}";
+            SelectedResolution = (int)Math.Round(SelectResolution.Value * (resolutions.Length - 1));
+            Resolution.Text = $"{resolutions[SelectedResolution].X} x {resolutions[SelectedResolution].Y}";
         };
 
         AbortButton.RisingInteract += delegate

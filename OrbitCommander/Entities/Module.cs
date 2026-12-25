@@ -54,7 +54,7 @@ public abstract class Module : Pickup, IData
         UpdateHealth();
         if (Engine.SaveGame.Player.modules.ContainsValue(this))
         {
-            var (value, maxValue, c1, c2) = ModuleSlider;
+            var (value, maxValue, _, _) = ModuleSlider;
             var slider = UI.ModuleSliders[ID];
             slider.SetInterval(value, maxValue);
             slider.Colors[0] = Color.Yellow;
@@ -492,9 +492,9 @@ public class Basic() : Weapon(Modules.Basic, Sprites.Guns, "Basic", "2x Crit for
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Cooldown = 0.2f;
             Engine.ShakeScreen(0.3f);
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Player.Velocity -= Player.Direction / 3;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Player.Velocity -= Player.FireDirection / 3;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -520,15 +520,15 @@ public class Antimaterial() : Weapon(Modules.Antimaterial, Sprites.SniperModule,
         }
         if (ammo.Fire())
         {
-            var p1 = NewAssassinShot(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), 0, Team, 16);
+            var p1 = NewAssassinShot(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), 0, Team, 16);
             p1.Texture = Assets.Get(Sprites.Arrow);
             Player.Shoot(p1, 3, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Player.Position);
             Cooldown = 0.75f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 2;
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 2;
             Engine.ShakeScreen(0.5f);
-            Player.Velocity -= Player.Direction / 2;
-            Util.FiringParticles(Player.Position + Player.Direction * 6/2, Player.Velocity, Player.Direction);
+            Player.Velocity -= Player.FireDirection / 2;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6/2, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
             nextShotCrit = false;
         }
@@ -556,7 +556,7 @@ public class Railgun() : Weapon(Modules.Railgun, Sprites.Crossbow, "Railgun", "A
     { 
         get 
         {
-            return Engine.SaveGame.CurrentMission.Hitscan(Player.Position, Player.Direction, 3000, true, out Vector2 _, null).Count > 1;
+            return Engine.SaveGame.CurrentMission.Hitscan(Player.Position, Player.FireDirection, 3000, true, out Vector2 _, null).Count > 1;
         } 
     }
     public override void OnShoot()
@@ -567,24 +567,24 @@ public class Railgun() : Weapon(Modules.Railgun, Sprites.Crossbow, "Railgun", "A
         }
         if (ammo.Fire())
         {
-            List<Entity> entities = Engine.SaveGame.CurrentMission.Hitscan(Player.Position, Player.Direction, 3000, true, out Vector2 end, null);
-            var proj = Player.Modify(NewAssassinShot(Player.Position, Player.Direction * 50, Util.ToAngle(Player.Direction), 0, Player.Team, 30, 0), 0.5f + 0.5f * (float)(entities.Count), entities.Count > 1);
+            List<Entity> entities = Engine.SaveGame.CurrentMission.Hitscan(Player.Position, Player.FireDirection, 3000, true, out Vector2 end, null);
+            var proj = Player.Modify(NewAssassinShot(Player.Position, Player.FireDirection * 50, Util.ToAngle(Player.FireDirection), 0, Player.Team, 30, 0), 0.5f + 0.5f * (float)(entities.Count), entities.Count > 1);
             for(int i = 0; i < entities.Count; i++)
             {
                 var entity = entities[i];
                 entity.Collide(proj.Damage);
             }
             SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Player.Position);
-            Engine.Camera.Position += Player.Direction * 30 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Engine.Camera.Position += Player.FireDirection * 30 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
             Cooldown = 0.5f;
             Engine.ShakeScreen(0.7f);
-            Player.Velocity -= Player.Direction * 6;
+            Player.Velocity -= Player.FireDirection * 6;
             float distance = (end - Player.Position).Length() / 4;
             for (int i = 0; i < distance; i++)
             {
-                ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), 2, Player.Position + Player.Direction * 4 * i, Vector2.Zero, Util.ToAngle(Player.Direction), 0, Color.Red, Color.Transparent));
+                ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), 2, Player.Position + Player.FireDirection * 4 * i, Vector2.Zero, Util.ToAngle(Player.FireDirection), 0, Color.Red, Color.Transparent));
             }
-            Util.FiringParticles(Player.Position + Player.Direction * 8, Player.Velocity, Player.Direction);
+            Util.FiringParticles(Player.Position + Player.FireDirection * 8, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -612,16 +612,16 @@ public class Spiral() : Weapon(Modules.Spiral, Sprites.Spiral, "Spiral", "1.25x 
         {
             for (int i = 0; i < Util.Random.Next(3, 5); i++)
             {
-                Player.Shoot(NewSpiralShot(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), 0, Team, 5, Util.OneToNegOne() * MathF.PI, 1), 1.25f, CritCondition);
+                Player.Shoot(NewSpiralShot(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), 0, Team, 5, Util.OneToNegOne() * MathF.PI, 1), 1.25f, CritCondition);
             }
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Cooldown = 0.5f;
             Engine.ShakeScreen(0.4f);
             Player.Flash(Color.BurlyWood);
-            Player.Velocity -= Player.Direction;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Player.Velocity -= Player.FireDirection;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), 60, Player.Position - Player.Velocity, Player.Velocity
-                + new Vector2(-Player.Direction.Y + Util.OneToNegOne() / 2, Player.Direction.X + Util.OneToNegOne() / 4), 0, Util.OneToNegOne() / 5, Color.Yellow, Color.Transparent)
+                + new Vector2(-Player.FireDirection.Y + Util.OneToNegOne() / 2, Player.FireDirection.X + Util.OneToNegOne() / 4), 0, Util.OneToNegOne() / 5, Color.Yellow, Color.Transparent)
             { experienceGravity = true });
         }
     }
@@ -661,15 +661,15 @@ public class Shotgun() : Weapon(Modules.Shotgun, Sprites.Guns, "Shotgun", "2x Cr
                 float angleDegrees = (Util.Random.NextSingle() - 0.5f) * 5;
                 float offsetAngle = angleDegrees * MathF.PI / 180;
                 Vector2 targetVector = Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-                Vector2 positionOffset = new Vector2(Player.Direction.Y, -Player.Direction.X) * offsetAngle * 100;
-                Player.Shoot(NewPulseShot(Player.Position + positionOffset, targetVector * (1 + Util.OneToNegOne() / Speed), Util.ToAngle(Player.Direction) + offsetAngle, 0, Team, 2), 2, CritCondition);
+                Vector2 positionOffset = new Vector2(Player.FireDirection.Y, -Player.FireDirection.X) * offsetAngle * 100;
+                Player.Shoot(NewPulseShot(Player.Position + positionOffset, targetVector * (1 + Util.OneToNegOne() / Speed), Util.ToAngle(Player.FireDirection) + offsetAngle, 0, Team, 2), 2, CritCondition);
             }
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
-            Player.Velocity -= Player.Direction / 2;
+            Player.Velocity -= Player.FireDirection / 2;
             Cooldown = 0.5f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
             Engine.ShakeScreen(0.5f);
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -705,7 +705,7 @@ public class Missile() : Weapon(Modules.Missile, Sprites.MissileModule, "Missile
         }
         if (ammo.Fire())
         {
-            Player.Shoot(NewMissile(Player.Position + new Vector2(Player.Direction.Y, -Player.Direction.X) * 6, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), Team, 1, 8, 10), 2f, CritCondition);
+            Player.Shoot(NewMissile(Player.Position + new Vector2(Player.FireDirection.Y, -Player.FireDirection.X) * 6, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 1, 8, 10), 2f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.MissileFire), Player.Position);
             Cooldown = 0.5f;
             Engine.ShakeScreen(0.5f);
@@ -716,7 +716,7 @@ public class Missile() : Weapon(Modules.Missile, Sprites.MissileModule, "Missile
     {
         if (Util.Random.NextSingle() > 0.33f)
         {
-            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), Cooldown, Player.Position - Player.Direction * 8 - Player.Velocity, Player.Velocity - Player.Direction * Cooldown * 2 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * Cooldown / 2, 0, 0, Color.Gray * (1 - (1 - Cooldown * 2) * (1 - Cooldown * 2)), Color.Transparent));
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), Cooldown, Player.Position - Player.FireDirection * 8 - Player.Velocity, Player.Velocity - Player.FireDirection * Cooldown * 2 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * Cooldown / 2, 0, 0, Color.Gray * (1 - (1 - Cooldown * 2) * (1 - Cooldown * 2)), Color.Transparent));
         }
         for(int i = 0; i < hitEntities.Count; i++)
         {
@@ -760,18 +760,18 @@ public class LMG() : Weapon(Modules.LMG, Sprites.Guns, "Chain Gun", "1.5x Crit a
         }
         if (ammo.Fire())
         {
-            Vector2 offset = new Vector2(Player.Direction.Y, -Player.Direction.X) * Util.Random.Next(-2, 3) + Util.ToUnitVector(Player.Angle) * 8;
+            Vector2 offset = new Vector2(Player.FireDirection.Y, -Player.FireDirection.X) * Util.Random.Next(-2, 3) + Util.ToUnitVector(Player.Angle) * 8;
             Texture2D dot = Assets.Get(Sprites.Microshot);
-            var shot = NewPulseShot(Player.Position + offset, Player.IdealSpeedWithVelocity(Speed) + offset / 4, Util.ToAngle(Player.Direction), 0, Team, 2);
+            var shot = NewPulseShot(Player.Position + offset, Player.IdealSpeedWithVelocity(Speed) + offset / 4, Util.ToAngle(Player.FireDirection), 0, Team, 2);
             shot.Texture = dot;
             shot.TimeLeft = 3;
             Player.Shoot(shot, 1.5f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Engine.ShakeScreen(0.1f);
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Player.Velocity -= Player.Direction / 6;
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Player.Velocity -= Player.FireDirection / 6;
             Cooldown = 0.1f;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -809,13 +809,13 @@ public class Crossbow() : Weapon(Modules.Crossbow, Sprites.Crossbow, "Crossbow",
         {
             if(chargeTime > 1.5f)
             {
-                Vector2 offset = new Vector2(Player.Direction.Y, -Player.Direction.X) * Util.Random.Next(-2, 3);
-                var shot = NewPulseShot(Player.Position + offset, Player.IdealSpeedWithVelocity(Speed) + offset / 4, Util.ToAngle(Player.Direction), 0, Team, 18, true, 1);
+                Vector2 offset = new Vector2(Player.FireDirection.Y, -Player.FireDirection.X) * Util.Random.Next(-2, 3);
+                var shot = NewPulseShot(Player.Position + offset, Player.IdealSpeedWithVelocity(Speed) + offset / 4, Util.ToAngle(Player.FireDirection), 0, Team, 18, true, 1);
                 shot.Texture = Assets.Get(Sprites.CrossbowShot);
                 Player.Shoot(shot, 1.5f, CritCondition);
-                Engine.Camera.Position += Player.Direction * Speed / 2;
+                Engine.Camera.Position += Player.FireDirection * Speed / 2;
                 Engine.ShakeScreen(0.2f);
-                Player.Velocity -= Player.Direction / 4;
+                Player.Velocity -= Player.FireDirection / 4;
                 chargeTime = 0;
             }
             else if(chargeTime > 0)
@@ -843,7 +843,7 @@ public class Flamethrower() : Weapon(Modules.Flamethrower, Sprites.Flamethrower,
         {
             Player.Shoot(new FlameBolt(Player.Position, Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) / 4, Team, 1), 3, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.LMGFire), Player.Position);
-            Player.Velocity -= Player.Direction / 10;
+            Player.Velocity -= Player.FireDirection / 10;
             Cooldown = 0.08f;
             Engine.ShakeScreen(0.1f);
             Player.Flash(Color.Orange);
@@ -899,13 +899,13 @@ public class GrenadeLauncher() : Weapon(Modules.GrenadeLauncher, Sprites.Crossbo
         }
         if (ammo.Fire())
         {
-            Player.Shoot(NewExplosive(Player.Position, Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()), Util.ToAngle(Player.Direction), Util.OneToNegOne() / 8, Team, 16, 40, true, 1), 1.667f, CritCondition);
+            Player.Shoot(NewExplosive(Player.Position, Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()), Util.ToAngle(Player.FireDirection), Util.OneToNegOne() / 8, Team, 16, 40, true, 1), 1.667f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Cooldown = 0.8f;
             Engine.ShakeScreen(0.4f);
-            Player.Velocity -= Player.Direction / 2;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) / 2;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Player.Velocity -= Player.FireDirection / 2;
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) / 2;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -938,13 +938,13 @@ public class SpewerModule() : Weapon(Modules.Spewer, Sprites.Crossbow, "Spewer",
         }
         if (ammo.Fire())
         {
-            Player.Shoot(NewSpewer(Player.Position, Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) / 2, Util.ToAngle(Player.Direction), Util.OneToNegOne() / 8, Team, 2), 2, CritCondition);
+            Player.Shoot(NewSpewer(Player.Position, Player.IdealSpeedWithVelocity(Speed) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) / 2, Util.ToAngle(Player.FireDirection), Util.OneToNegOne() / 8, Team, 2), 2, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Cooldown = 1f;
             Engine.ShakeScreen(0.6f);
-            Player.Velocity -= Player.Direction;
-            Engine.Camera.Position += Player.Direction * Speed * 3 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Util.FiringParticles(Player.Position + Player.Direction * 6 * 2, Player.Velocity, Player.Direction);
+            Player.Velocity -= Player.FireDirection;
+            Engine.Camera.Position += Player.FireDirection * Speed * 3 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6 * 2, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
             fireCD = 2;
         }
@@ -973,20 +973,20 @@ public class PrismArray() : Weapon(Modules.PrismArray, Sprites.PrismArray, "Pris
     protected override (float, float, Color, Color) ModuleSlider => (isFiring, 1, Color.Cyan, UI.UltraDark);
     public override void OnShoot()
     {
-        var proj = Player.Modify(NewAssassinShot(Player.Position, Player.Direction * 50, Util.ToAngle(Player.Direction), 0, Player.Team, 2, 0), 2, CritCondition);
+        var proj = Player.Modify(NewAssassinShot(Player.Position, Player.FireDirection * 50, Util.ToAngle(Player.FireDirection), 0, Player.Team, 2, 0), 2, CritCondition);
         isFiring = 1;
-        Vector2 dir = Util.ToUnitVector(Util.ToAngle(Player.Direction));
+        Vector2 dir = Util.ToUnitVector(Util.ToAngle(Player.FireDirection));
         List<Entity> enemies = Engine.SaveGame.CurrentMission.Hitscan(Player.Position, dir, 250, true, out Vector2 _end, null);
         float end = (_end - Player.Position - dir * 10).Length() / 5;
         for (float i = 0; i < end; i++)
         {
             float lerp = i / 50;
             Vector3 color = new Vector3(0, 1, 1) * (1 - lerp) + new Vector3(1, 1, 0) * lerp;
-            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), dir * (i + 2f) * 5 + Player.Position + new Vector2(dir.Y, -dir.X) * MathF.Sin(i / 2 - time * 5) / 2, Util.ToAngle(Player.Direction), new Color(color.X, color.Y, color.Z) * (1 - lerp)));
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), dir * (i + 2f) * 5 + Player.Position + new Vector2(dir.Y, -dir.X) * MathF.Sin(i / 2 - time * 5) / 2, Util.ToAngle(Player.FireDirection), new Color(color.X, color.Y, color.Z) * (1 - lerp)));
         }
         if (1 - end / 40 > Util.Random.NextSingle() * 2f)
         {
-            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), 1, _end, Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * Util.Random.NextSingle() / 2 + Vector2.Normalize(Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(_end)) / 1.5f, 0, 0, Color.DarkGray, Color.Transparent));
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.Circle), 1, _end, Util.ToUnitVector(Util.Random.NextSingle() * MathF.Tau) * Util.Random.NextSingle() / 2 + Vector2.Normalize(Util.GetAcceleration(_end)) / 1.5f, 0, 0, Color.DarkGray, Color.Transparent));
         }
         if (Cooldown > 0)
         {
@@ -1065,7 +1065,7 @@ public class MatrixLauncher() : Weapon(Modules.MatrixLauncher, Sprites.Crossbow,
                 new ParticleEmitter(Assets.Get(Sprites.Circle), Player.Position, 0, Color.Cyan) { sprayCone = MathF.PI * 2 / 3, sprayAngle = Util.ToAngle(vel - Player.Velocity), speedOfEmission = 0.5f }, 4, 0, -20), 2, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.SniperFire), Player.Position);
             Cooldown = 1.5f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
             Engine.ShakeScreen(0.5f);
             Player.Flash(Color.Cyan);
         }
@@ -1104,14 +1104,14 @@ public class Torch() : Weapon(Modules.Torch, Sprites.Torch, "Torch", "2.5x Crit 
             if (betweenShots <= 0)
             {
                 betweenShots = 0.05f;
-                Vector2 offset = new Vector2(Player.Direction.Y, -Player.Direction.X) * Util.OneToNegOne() * 3;
+                Vector2 offset = new Vector2(Player.FireDirection.Y, -Player.FireDirection.X) * Util.OneToNegOne() * 3;
                 var shot = new FlameBolt(Player.Position - offset * 5, Player.IdealSpeedWithVelocity(Speed) + offset / 3, Team, 2, 2, 0.1f, 0, 20);
                 Player.Shoot(shot, 2.5f, CritCondition);
                 SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
                 Engine.ShakeScreen(0.2f);
-                Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
-                Engine.Camera.Position += Player.Direction * Speed / 2;
-                Player.Velocity -= Player.Direction / 6;
+                Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
+                Engine.Camera.Position += Player.FireDirection * Speed / 2;
+                Player.Velocity -= Player.FireDirection / 6;
                 Player.Flash(Color.Orange);
                 count++;
             }
@@ -1168,13 +1168,13 @@ public class SplitterModule() : Weapon(Modules.SplitterModule, Sprites.Torch, "S
             {
                 missiles.Add(delegate(Vector2 _position, Vector2 _velocity, float _angle) { return NewMissile(_position, _velocity, _angle, Team, 1); });
             }
-            Player.Shoot(NewSplitter(Player.Position + Player.Direction * 6, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), Team, 8, missiles, 0.5f), 1.5f, CritCondition);
+            Player.Shoot(NewSplitter(Player.Position + Player.FireDirection * 6, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 8, missiles, 0.5f), 1.5f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Engine.ShakeScreen(0.5f);
-            Player.Velocity -= Player.Direction;
+            Player.Velocity -= Player.FireDirection;
             Cooldown = 0.75f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -1209,15 +1209,15 @@ public class Fractal() : Weapon(Modules.Fractal, Sprites.Torch, "Fractal", "1.5x
                 }
                 splitters.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { var p2 = Player.Modify(NewSplitter(_position, _velocity, _angle, Team, 5, finalBullets, 0.2f, 1), 1.75f, CritCondition); p2.Texture = Assets.Get(Sprites.Glow); return p2; });
             }
-            var p1 = NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), Team, 8, splitters, 0.2f);
+            var p1 = NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 8, splitters, 0.2f);
             p1.Texture = Assets.Get(Sprites.Glow);
             Player.Shoot(p1, 2, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Engine.ShakeScreen(0.3f);
-            Player.Velocity -= Player.Direction / 2;
+            Player.Velocity -= Player.FireDirection / 2;
             Cooldown = 0.25f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -1247,13 +1247,13 @@ public class CrackShot : Weapon
         }
         if (ammo.Fire())
         {
-            Player.Shoot(NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.Direction), Team, 5, [delegate (Vector2 _position, Vector2 _velocity, float _angle) { return Player.Modify(NewAssassinShot(_position, _velocity, _angle, 0, Team, 3, 0), 1.25f, CritCondition); }], 0.2f, 0, true), 1.25f, CritCondition);
+            Player.Shoot(NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 5, [delegate (Vector2 _position, Vector2 _velocity, float _angle) { return Player.Modify(NewAssassinShot(_position, _velocity, _angle, 0, Team, 3, 0), 1.25f, CritCondition); }], 0.2f, 0, true), 1.25f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Engine.ShakeScreen(0.3f);
-            Player.Velocity -= Player.Direction / 2;
+            Player.Velocity -= Player.FireDirection / 2;
             Cooldown = 0.2f;
-            Engine.Camera.Position += Player.Direction * Speed;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Engine.Camera.Position += Player.FireDirection * Speed;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -1291,8 +1291,8 @@ public class MicroRocketLauncher() : Weapon(Modules.MicroRocketLauncher, Sprites
             Vector2 speed = Player.IdealSpeedWithVelocity(Speed);
             var dir = Vector2.Normalize(speed - Player.Velocity);
             Vector2 finalSpeed = speed + new Vector2(dir.Y, -dir.X) * offset;
-            Player.Shoot(NewMissile(Player.Position + Player.Direction * 6, finalSpeed, Util.ToAngle(finalSpeed), Team, 3, 3, 5), 1.7f, CritCondition);
-            Engine.Camera.Position += Player.Direction * Speed;
+            Player.Shoot(NewMissile(Player.Position + Player.FireDirection * 6, finalSpeed, Util.ToAngle(finalSpeed), Team, 3, 3, 5), 1.7f, CritCondition);
+            Engine.Camera.Position += Player.FireDirection * Speed;
             SoundManager.PlaySound(Assets.Get(Sound.MissileFire), Player.Position);
             Cooldown = 0.25f;
             Engine.ShakeScreen(0.2f);
@@ -1351,11 +1351,11 @@ public class AdaptiveShotgun() : Weapon(Modules.AdaptiveShotgun, Sprites.Torch, 
                 Player.Shoot(p1, 1.5f, CritCondition);
             }
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
-            Player.Velocity -= Player.Direction * 2;
+            Player.Velocity -= Player.FireDirection * 2;
             Cooldown = 0.75f;
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
             Engine.ShakeScreen(0.6f);
-            Util.FiringParticles(Player.Position + Player.Direction * 8, Player.Velocity, Player.Direction);
+            Util.FiringParticles(Player.Position + Player.FireDirection * 8, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -1397,9 +1397,9 @@ public class GuidedRound() : Weapon(Modules.GuidedRound, Sprites.Torch, "Guided 
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Cooldown = 0.5f;
             Engine.ShakeScreen(0.2f);
-            Engine.Camera.Position += Player.Direction * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
-            Player.Velocity -= Player.Direction / 3;
-            Util.FiringParticles(Player.Position + Player.Direction * 6, Player.Velocity, Player.Direction);
+            Engine.Camera.Position += Player.FireDirection * Speed + new Vector2(Util.OneToNegOne(), Util.OneToNegOne());
+            Player.Velocity -= Player.FireDirection / 3;
+            Util.FiringParticles(Player.Position + Player.FireDirection * 6, Player.Velocity, Player.FireDirection);
             Player.Flash(Color.BurlyWood);
         }
     }
@@ -1432,15 +1432,15 @@ public class Dash() : Module(Modules.Dash, Sprites.Dash, "Dash Core", "Teleports
             return;
         }
         Player.invincibilityCd = 0.5f;
-        Player.Velocity += Player.Direction * 10;
+        Player.Velocity += Player.FireDirection * 10;
         for (int i = 0; i < 300; i++)
         {
             float timeLeft = (float)i / 300;
             var col = Color.SlateBlue;
             col.A = 0;
-            ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), timeLeft, Player.Position + Player.Direction * i, Player.Velocity * timeLeft, Util.ToAngle(Player.Direction), 0, Color.Cyan, col));
+            ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), timeLeft, Player.Position + Player.FireDirection * i, Player.Velocity * timeLeft, Util.ToAngle(Player.FireDirection), 0, Color.Cyan, col));
         }
-        Player.Position += Player.Direction * 300;
+        Player.Position += Player.FireDirection * 300;
         Cooldown = MaxCooldown;
     }
 }
@@ -1512,11 +1512,11 @@ public class SummonGrapplingHook() : Module(Modules.GrapplingHook, Sprites.Grapp
             {
                 return;
             }
-            hook = new GrapplingHook(Player.Position, Player.IdealSpeedWithVelocity(50), Util.ToAngle(Player.Direction), Player);
+            hook = new GrapplingHook(Player.Position, Player.IdealSpeedWithVelocity(50), Util.ToAngle(Player.FireDirection), Player);
             p = null;
             SoundManager.PlaySound(Assets.Get(Sound.Click), Player.Position);
             Engine.ShakeScreen(0.3f);
-            Player.Velocity -= Player.Direction / 2;
+            Player.Velocity -= Player.FireDirection / 2;
             Engine.SaveGame.CurrentMission.Add(hook);
             Cooldown = MaxCooldown;
         }
@@ -1751,10 +1751,7 @@ public class ProjectingModifier() : Module(Modules.ProjectingModifier, Sprites.P
     protected override (float, float, Color, Color) ModuleSlider => (0, 1, Color.White, UI.UltraDark);
     public override void OnUpdate(float _fuseRatio)
     {
-        if(!Player.IsDocked && Player.Progression > 0)
-        {
-            Engine.SaveGame.CurrentMission.CalculateTrajectory(Player.Position, Player.IdealSpeedWithVelocity(Player.Gun.Speed), 8 * SaveGame.EnemyHitboxModifier, 1);
-        }
+        //TODO: reimplement this
     }
 }
 public class AmplifyingModifier() : Module(Modules.AmplifyingModifier, Sprites.AmplifyingModifier, "Radar", "Doubles damage dealt and taken", (int)ModuleType.Sensors, 20, Color.Yellow)
@@ -1852,15 +1849,15 @@ public class PointDefense() : Weapon(Modules.PointDefense, Sprites.None, "Point 
         }
         if (ammo.Fire())
         {
-            var p1 = NewAssassinShot(Player.Position + Util.ToUnitVector(Player.Angle) * Player.Size.Y/2, Util.ToUnitVector(Player.Angle) * Speed * (Util.Random.NextSingle() / 4 + 0.825f) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * Util.Random.NextSingle() * Util.Random.NextSingle() * 3, Util.ToAngle(Player.Direction), 0, Team.Friendly, 1);
+            var p1 = NewAssassinShot(Player.Position + Util.ToUnitVector(Player.Angle) * Player.Size.Y/2, Util.ToUnitVector(Player.Angle) * Speed * (Util.Random.NextSingle() / 4 + 0.825f) + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * Util.Random.NextSingle() * Util.Random.NextSingle() * 3, Util.ToAngle(Player.FireDirection), 0, Team.Friendly, 1);
             p1.Texture = null;
             p1.TimeLeft = 0.4f;
             Engine.SaveGame.CurrentMission.Add(p1);
             SoundManager.PlaySound(Assets.Get(Sound.LMGFire), Player.Position);
             Cooldown = 0.125f;
-            Engine.Camera.Position += Player.Direction * Speed / 5 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 2;
+            Engine.Camera.Position += Player.FireDirection * Speed / 5 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 2;
             Engine.ShakeScreen(0.2f);
-            Player.Velocity -= Player.Direction / 10;
+            Player.Velocity -= Player.FireDirection / 10;
             Player.Flash(Color.BurlyWood);
         }
     }

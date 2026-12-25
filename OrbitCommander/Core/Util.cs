@@ -93,12 +93,76 @@ public static class Util
     }
     public static Vector2 PredictEnemy(Entity nearestEnemy, Entity shooter, float speed, float offset = 0)
     {
+        if(nearestEnemy == null || shooter == null)
+        {
+            return Vector2.Zero;
+        }
         Vector2 d = nearestEnemy.Position - shooter.Position;
         //Why does multiplying nearestEnemy by 0.5 make it more accurate?
         Vector2 v = nearestEnemy.Velocity * 0.5f - shooter.Velocity;
         float sinTheta = Math.Clamp(Cross(d, v) / (d.Length() * speed), -1, 1);
         Vector2 vel = ToUnitVector(offset + ToAngle(d) + MathF.Asin(sinTheta));
         return shooter.Velocity + vel * speed;
+    }
+    public static Vector2 GetAcceleration(Vector2 _position)
+    {
+        Vector2 acceleration = Vector2.Zero;
+        foreach (var entity in Engine.SaveGame.CurrentMission.Entities)
+        {
+            if (entity is Planet planet)
+            {
+                acceleration -= planet.GetAcceleration(_position);
+            }
+        }
+        return acceleration;
+    }
+    public static Vector2 NewSpawnLocation()
+    {
+        Vector2 spawnLocation;
+        do
+        {
+            float angle = (Util.Random.NextSingle() - 0.5f) * MathF.Tau;
+            float distanceMultiplier = 1 + (Util.Random.NextSingle() - 0.5f) / 4;
+            float distance = (Engine.BackBuffer.X + Engine.BackBuffer.Y) * distanceMultiplier / 3;
+            spawnLocation = ToUnitVector(angle) * distance;
+        }
+        while (IsColliding(spawnLocation, Vector2.Zero, 10, false, out float _) != null);
+        return spawnLocation;
+    }
+    public static ICollider IsColliding(Vector2 _position, Vector2 _velocity, float _colliderRadius, bool _override, out float end)
+    {
+        end = _velocity.Length();
+        ICollider returnObstacle = null;
+        foreach (var entity in Engine.SaveGame.CurrentMission.Entities)
+        {
+            if (entity is not ICollider)
+            {
+                continue;
+            }
+            var collided = (entity as ICollider).IsColliding(_position, _velocity, _colliderRadius, _override, out float _end);
+            if (collided)
+            {
+                if (_end < end)
+                {
+                    end = _end;
+                    returnObstacle = entity as ICollider;
+                }
+            }
+        }
+        return returnObstacle;
+    }
+    public static float GetAtmospherePressure(Entity _entity)
+    {
+        float sum = 0;
+        foreach (var entity in Engine.SaveGame.CurrentMission.Entities)
+        {
+            var comp = entity.GetComponent<Atmosphere>();
+            if (comp != null)
+            {
+                sum += comp.GetAtmosphereDensity(_entity);
+            }
+        }
+        return sum;
     }
     public static void Autosave()
     {
@@ -110,8 +174,8 @@ public static class Util
     public static void Save()
     {
         throw new NotImplementedException();
-        Autosave();
-        Events.QuitToMenu();
+        //Autosave();
+        //Events.QuitToMenu();
     }
     public static Cutscene RestartCutscene()
     {

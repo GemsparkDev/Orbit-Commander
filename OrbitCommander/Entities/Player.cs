@@ -46,7 +46,7 @@ public class Player : Entity
     private float swapCd, cachedDamageCd, deathCd = 0;
     public float invincibilityCd, restartCd = 0;
     public int cachedDamage = 0;
-    public Vector2 Direction { get; private set; }
+    public Vector2 FireDirection { get; private set; }
     private SoundEffectInstance engineSounds;
     //IsEnabled manages dead file sprite
     public bool IsEnabled { get; private set; } = true;
@@ -172,10 +172,6 @@ public class Player : Entity
     */
     public override void Update()
     {
-        if (!IsDocked && Progression > -1 && Sensors.Type != Modules.ProjectingModifier)
-        {
-            Engine.SaveGame.CurrentMission.CalculateTrajectory(Position, Velocity, ColliderRadius);
-        }
         GetComponent<Sprite>().TargetColor = SaveGame.ColorScheme.TeamColors[Team];
         if(Core.Health <= 0 && !IsCapsule)
         {
@@ -389,27 +385,46 @@ public class Player : Entity
             isEngineActive = false;
         }
         //Ensures that target vector performs identically in all resolutions
-        Vector2 mouseCamPos = Engine.Camera.Position + Engine.Cursor.CursorPosition - Engine.BackBuffer / 2;
         //Testing
         //ParticleManager.Add(new Particle(Assets.Get(Sprite.Circle), mouseCamPos, 0, Color.White));
         //ParticleManager.Add(new Particle(Assets.Get(Sprite.Circle), position, 0, Color.White));
-        Direction = Vector2.Normalize(mouseCamPos - Position);
+        if(UI.IsMap)
+        {
+            FireDirection = Vector2.Normalize((Engine.Cursor.CursorPosition - Engine.BackBuffer / 2) / Engine.Camera.Zoom - Position);
+        }
+        else
+        {
+            Vector2 mouseCamPos = Engine.Camera.Position + (Engine.Cursor.CursorPosition - Engine.BackBuffer / 2) / Engine.Camera.Zoom;
+            FireDirection = Vector2.Normalize(mouseCamPos - Position);
+        }
         AngularVelocity = 0;
 
         Engine.Camera.Rotation = Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * (Util.Random.NextSingle() - 0.5f) * 0.15f;
         //If the player is further from the camera, put more weight on the player
         //Tanh prevents frac from going above 1
-        float frac = MathF.Tanh(Vector2.Distance(Position, Engine.Camera.Position) / 750);
-        Engine.Camera.Position = Position * frac + Engine.Camera.Position * (1 - frac) + Engine.Cursor.CursorPosition / 16 - Engine.BackBuffer / 32
-        //+ Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * new Vector2(Util.Random.NextSingle() - 0.5f, Util.Random.NextSingle() - 0.5f) * 50;
-        var planet = (Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).ToArray());
-        float sum = 0.75f;
-        foreach (var p in planet)
+        if(UI.IsMap)
         {
-            sum += p.ColliderRadius / (Vector2.Distance(p.Position, Position));
+            Engine.Camera.Position = Engine.Camera.Position * 0.8f + Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * new Vector2(Util.Random.NextSingle() - 0.5f, Util.Random.NextSingle() - 0.5f) * 50;
+            Engine.Camera.Zoom = Engine.Camera.Zoom * 0.8f + 0.05f;
         }
-        Engine.Camera.Zoom = sum;
-
+        else
+        {
+            float frac = MathF.Tanh(Vector2.Distance(Position, Engine.Camera.Position) / 750);
+            var planet = (Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).ToArray());
+            float sum = 0.75f;
+            foreach (var p in planet)
+            {
+                sum += p.ColliderRadius / (Vector2.Distance(p.Position, Position));
+            }
+            Engine.Camera.Zoom = Engine.Camera.Zoom * 0.8f + sum * 0.2f;
+            Engine.Camera.Position = Position * frac + Engine.Camera.Position * (1 - frac) + Engine.Cursor.CursorPosition / 16 - Engine.BackBuffer / 32
+            + Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * new Vector2(Util.Random.NextSingle() - 0.5f, Util.Random.NextSingle() - 0.5f) * 50;
+        }
+        if (!IsDocked && Progression > -1)
+        {
+            Engine.SaveGame.CurrentMission.CalculateTrajectory(Position, Velocity, ColliderRadius);
+            Engine.SaveGame.CurrentMission.CalculateTrajectory(Position, IdealSpeedWithVelocity(Player.Gun.Speed), 8 * SaveGame.EnemyHitboxModifier, 1);
+        }
         var pickups = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Pickup);
         foreach (var pickup in pickups)
         {
@@ -446,6 +461,33 @@ public class Player : Entity
                 float offset = Util.FIED(0.05f);
                 pickup.Velocity = parent.Velocity * (1 - offset) + pickup.Velocity * offset;
             }
+        }
+    }
+    public void SwapPrimary()
+    {
+        if (Progression > -1 && IsEnabled)
+        {
+            if (SecondaryWeapon != null)
+            {
+                swapCd = 0.5f;
+            }
+            else
+            {
+                SoundManager.PlayGlobalSound(Assets.Get(Sound.Fail));
+            }
+        }
+    }
+    public void ToggleAimAssist()
+    {
+        if (Progression > -1)
+        {
+            aimAssist = !aimAssist;
+            SoundEffectInstance sound = Assets.Get(Sound.Click).CreateInstance();
+            if (aimAssist)
+            {
+                sound.Pitch = 0.5f;
+            }
+            SoundManager.PlayGlobalSound(sound);
         }
     }
     public void Disable()
@@ -500,7 +542,7 @@ public class Player : Entity
                             {
                                 for (int j = 0; j < 3 * fuseRatio; j++)
                                 {
-                                    Vector2 dir = Util.ToUnitVector(Util.ToAngle(Direction) + Util.OneToNegOne() * Util.Random.NextSingle());
+                                    Vector2 dir = Util.ToUnitVector(Util.ToAngle(FireDirection) + Util.OneToNegOne() * Util.Random.NextSingle());
                                     var entity = Engine.SaveGame.CurrentMission.Hitscan(Position, dir, 2000, false, out Vector2 end, null, true);
                                     var vel = Vector2.Zero;
                                     var col = Color.White;
@@ -673,27 +715,6 @@ public class Player : Entity
         }
         if (Progression > -1 && IsEnabled)
         {
-            if (Input.SwapPrimary.IsDown && !Input.SwapPrimary.WasDown)
-            {
-                if (SecondaryWeapon != null)
-                {
-                    swapCd = 0.5f;
-                }
-                else
-                {
-                    SoundManager.PlayGlobalSound(Assets.Get(Sound.Fail));
-                }
-            }
-            if (Progression > -1 && Input.ToggleAimAssist.IsDown && !Input.ToggleAimAssist.WasDown)
-            {
-                aimAssist = !aimAssist;
-                SoundEffectInstance sound = Assets.Get(Sound.Click).CreateInstance();
-                if (aimAssist)
-                {
-                    sound.Pitch = 0.5f;
-                }
-                SoundManager.PlayGlobalSound(sound);
-            }
             if (dockedEntity == null)
             {
                 if (Progression > -1 || SaveGame.DebugMode)
@@ -723,7 +744,7 @@ public class Player : Entity
                         for (float i = 0; i < constructs.Count; i++)
                         {
                             Vector2 dir = Util.ToUnitVector(angle);
-                            Vector2 mouseDir = Direction;
+                            Vector2 mouseDir = FireDirection;
                             if (dir.X * mouseDir.X + dir.Y * mouseDir.Y > 1f - 0.9f / constructs.Count && dist > 300)
                             {
                                 color = Color.White;
@@ -807,14 +828,14 @@ public class Player : Entity
                 }
                 if (Input.RMB.IsDown)
                 {
-                    Vector2 targetDir = Direction;
+                    Vector2 targetDir = FireDirection;
                     if (aimAssist)
                     {
                         Entity nearestEnemy = Util.Nearest(Position, Engine.SaveGame.CurrentMission.GetEntities<Health>());
                         if (nearestEnemy != null && nearestEnemy.Health <= 0)
                         {
                             var relativePos = Vector2.Normalize(nearestEnemy.Position - Position);
-                            if (Vector2.Dot(relativePos, Direction) > 0.9f)
+                            if (Vector2.Dot(relativePos, FireDirection) > 0.9f)
                             {
                                 targetDir = relativePos;
                             }
@@ -825,7 +846,7 @@ public class Player : Entity
                     {
                         entity.Mine();
                     }
-                    for (float i = 0; i < (_end - Position - Direction * 8).Length() / 2; i++)
+                    for (float i = 0; i < (_end - Position - FireDirection * 8).Length() / 2; i++)
                     {
                         float lerp = i / 60;
                         Vector3 color = new Vector3(1, 1, 0) * (1 - lerp) + new Vector3(1, 0, 0) * lerp;
@@ -864,13 +885,13 @@ public class Player : Entity
                 }
                 if (modules[ModuleType.Engines].Type != Modules.EmergencyEngine) //Custom control scheme for the terrible engine
                 {
-                    if (Math.Abs(Angle - Util.ToAngle(Direction)) > MathF.PI)
+                    if (Math.Abs(Angle - Util.ToAngle(FireDirection)) > MathF.PI)
                     {
                         Angle += MathF.Tau * -MathF.Sign(Angle);
 
                     }
                     float lerp = Util.FIED(0.001f);
-                    Angle = Angle * (lerp) + Util.ToAngle(Direction) * (1 - lerp);
+                    Angle = Angle * (lerp) + Util.ToAngle(FireDirection) * (1 - lerp);
                 }
                 if (Input.LMB.IsDown && swapCd <= 0)
                 {
@@ -904,24 +925,15 @@ public class Player : Entity
         //Using the circle formula, speed^2 = (x pos of point on line - current x velocity)^2 + (y pos on line - y velocity)^2
         //Substitute and rearrange: t^2(targetVector.X^2 + targetVector.Y^2) - 2t(targetVector.X * velocity.X + targetVector.Y * velocity.Y) + (velocity.Y^2 + velocity.X^2 - speed^2)
         //Then, use quadratic formula and solve for t, then multiply by targetVector to get the best possible velocity for the bullet
-
         if (aimAssist)
         {
-            Vector2 acc = Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(Position + Direction * _speed * 3) * 180 / _speed;
-            Vector2 vel = Velocity - acc;
-            float b = Direction.X * vel.X + Direction.Y * vel.Y;
+            Vector2 vel = Velocity;
+            float b = FireDirection.X * vel.X + FireDirection.Y * vel.Y;
             float c = vel.X * vel.X + vel.Y * vel.Y - _speed * _speed;
-            float disc = b * b - c;
-            if (disc >= 0)
-            {
-                float t = b + MathF.Sqrt(disc);
-                if (t > 0)
-                {
-                    return Direction * t + acc;
-                }
-            }
+            float disc = Math.Max(b * b - c, 0);
+            return FireDirection * Math.Max((b + MathF.Sqrt(disc)), 0);
         }
-        return Direction * _speed + Velocity;
+        return FireDirection * _speed + Velocity;
     }
     public bool Dock(bool _withVelocity = true, bool _silent = false)
     {
@@ -978,7 +990,7 @@ public class Player : Entity
                 for (int i = 0; i < leashedMaterials.Count; i++)
                 {
                     //Launches the leashed material away if the docking module cannot store it
-                    leashedMaterials[i].Velocity += Engine.SaveGame.CurrentMission.GetNormalizedAcceleration(leashedMaterials[i].Position) * 15;
+                    leashedMaterials[i].Velocity += Util.GetAcceleration(leashedMaterials[i].Position) * 15;
                     bool isFull = true;
                     for (int j = 0; j < Engine.SaveGame.Inventory.Length; j++)
                     {
@@ -1217,7 +1229,7 @@ public class Player : Entity
                 _spriteBatch.Draw(Assets.Get(Sprites.Dot), Util.ToUnitVector(angle) * 30 + Position, null, Color.Green, angle, Assets.DimsOf(Sprites.Dot), 1, 0, 0);
             }
         }
-        if (Engine.SaveGame.CurrentMission.GetAtmospherePressure(this) > 1f && !IsCapsule)
+        if (Util.GetAtmospherePressure(this) > 1f && !IsCapsule)
         {
             ParticleManager.Add(new Particle(null, Position + new Vector2(0, 50), 0, Color.Red) { drawText = "Danger: Pressure Alert!" });
         }

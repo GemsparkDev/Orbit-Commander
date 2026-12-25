@@ -69,6 +69,11 @@ public class Sprite(Entity _entity, Color _color) : IComponent
         {
             return;
         }
+        if(UI.IsMap && _entity.Size.Length() < 50)
+        {
+            _spriteBatch.Draw(Assets.Get(Sprites.Explosion), _entity.Position, null, Color, 0, Assets.DimsOf(Sprites.Explosion) / 2, _entity.Size / Assets.DimsOf(Sprites.Explosion), 0, 0);
+            return;
+        }
         Vector2 halfSize = (Engine.BackBuffer / Engine.Camera.Zoom + Size) / 2;
         Vector2 pos = Engine.Camera.Position;
         if (_entity.Position.X - pos.X < -halfSize.X || _entity.Position.Y - pos.Y < -halfSize.Y

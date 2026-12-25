@@ -23,20 +23,8 @@ public class Mission
     public static float StealthThreshold { get; private set; } = 0.75f;
     public static readonly List<(MissionData data, Func<Mission> instance)> missions =
     [
-        //T1
-        (new("Sandbox", "", 100, 2000, [], 3, 2000, 4),
-        delegate(){ Entity a = null, b, c = null;return new([
-            a=Entity.NewButton(new Vector2(-100, -50), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 100))); }),
-            b=Entity.NewMothership(new Vector2(100, -50), Vector2.Zero, 0),
-            Entity.NewRepairer(new Vector2(0, -50), Vector2.Zero, 0, [], [], new Objectives()),
-            c=Entity.NewButton(new Vector2(-50, -100), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(Entity.NewFighter(c.Position + new Vector2(0, 100), Vector2.Zero, 0)); }),
-            Entity.NewEnemySpawner(new Vector2(0, -200), Planet.GetOrbitalVelocity(new Vector2(0, -200), new Vector2(0, 200), 1500), 0),
-            new Planet(new Vector2(0, 200), Vector2.Zero, 1500, 2, true, Color.Cyan),
-        ], new Conditional([new Protect([b])], SendPickup()),
-         new DropSpawner(1000)); } ),
-
         (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 800, [], 0, 2000, 0),
-        delegate(){Entity m; 
+        delegate(){Entity m;
         return new Mission([
             new Planet(new Vector2(2000, 0), Planet.GetOrbitalVelocity(new Vector2(2000, 0), Vector2.Zero, 20000), 500, 3f, false, Color.Cyan),
             new Planet(Vector2.Zero, Vector2.Zero, 20000, 16, true, Color.Cyan),
@@ -47,13 +35,24 @@ public class Mission
             m = Entity.NewMothership(new Vector2(0, -8*50 - Assets.DimsOf(Sprites.Mothership).Y / 2), Vector2.Zero, 0f),],
             new Conditional([new Protect([m]), new Custom(m)], Win(DayOneLog)),
             new CustomSpawner(new Vector2(0, -8*50 - Assets.DimsOf(Sprites.Mothership).Y / 2)), Sound.None);}),
+        //T1
+        (new("Sandbox", "", 100, 3000, [], 3, 4000, 4),
+        delegate(){ Entity a = null, b, c = null;return new([
+            a=Entity.NewButton(new Vector2(-100, -50), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 100))); }),
+            b=Entity.NewMothership(new Vector2(100, -50), Vector2.Zero, 0),
+            Entity.NewRepairer(new Vector2(0, -50), Vector2.Zero, 0, [], [], new Objectives()),
+            c=Entity.NewButton(new Vector2(-50, -100), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(Entity.NewFighter(c.Position + new Vector2(0, 100), Vector2.Zero, 0)); }),
+            Entity.NewControlCenter(new Vector2(0, -200), Planet.GetOrbitalVelocity(new Vector2(0, -200), new Vector2(0, 200), 1500), 0),
+            new Planet(new Vector2(0, 200), Vector2.Zero, 1500, 2, true, Color.Cyan),
+        ], new Conditional([new Protect([b])], SendPickup()),
+         new DropSpawner(1000)); } ),
 
         //TODO: Add custom "Humanlike" enemies
         (new MissionData("Crossfire", "Sensors indicate a group fighting against the same hostiles encountered during our crash landing.\nAiding them could gain us a powerful ally.", 140, 2000, [0], 0, 3000, 2),
         delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 15000, 12, true, Color.White); Entity e; return new([
             p.AddComponent(new Ring(p) { Mass = 15000 }),
-            Entity.NewEnemySpawner(new Vector2(1200, 0), Planet.GetOrbitalVelocity(new Vector2(1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
-            Entity.NewEnemySpawner(new Vector2(-1200, 0), Planet.GetOrbitalVelocity(new Vector2(-1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
+            Entity.NewControlCenter(new Vector2(1200, 0), Planet.GetOrbitalVelocity(new Vector2(1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
+            Entity.NewControlCenter(new Vector2(-1200, 0), Planet.GetOrbitalVelocity(new Vector2(-1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
             Entity.NewCarrier(new Vector2(50, -750), Vector2.Zero, 0, Team.Friendly),
             Entity.NewCarrier(new Vector2(-50, -750), Vector2.Zero, 0, Team.Friendly),
             Entity.NewSymmetryBoss(new Vector2(700, 0), Vector2.Zero, 0, Team.Friendly),
@@ -583,7 +582,7 @@ public class Mission
         var list = new List<Entity>();
         float dist = _maxLength;
         Entity nearestEnemy = null;
-        var collider = Engine.SaveGame.CurrentMission.IsColliding(_pos, dir * dist, 1, false, out float maxDist);
+        var collider = Util.IsColliding(_pos, dir * dist, 1, false, out float maxDist);
         maxDist += 1; //Makes hitting planets possible
         foreach (var entity in Entities)
         {
@@ -640,41 +639,6 @@ public class Mission
             }
         }
     }
-    public ICollider IsColliding(Vector2 _position, Vector2 _velocity, float _colliderRadius, bool _override, out float end)
-    {
-        end = _velocity.Length();
-        ICollider returnObstacle = null;
-        foreach(var entity in Engine.SaveGame.CurrentMission.Entities)
-        {
-            if(entity is not ICollider)
-            {
-                continue;
-            }
-            var collided = (entity as ICollider).IsColliding(_position, _velocity, _colliderRadius, _override, out float _end);
-            if(collided)
-            {
-                if(_end < end)
-                {
-                    end = _end;
-                    returnObstacle = entity as ICollider;
-                }
-            }
-        }
-        return returnObstacle;
-    }
-    public float GetAtmospherePressure(Entity _entity)
-    {
-        float sum = 0;
-        foreach(var entity in Engine.SaveGame.CurrentMission.Entities)
-        {
-            var comp = entity.GetComponent<Atmosphere>();
-            if(comp != null)
-            {
-                sum += comp.GetAtmosphereDensity(_entity);
-            }
-        }
-        return sum;
-    }
     public void WinMission()
     {
         Engine.SaveGame.CompletedMissions[Engine.SaveGame.CurrentMissionIndex] = true;
@@ -708,13 +672,14 @@ public class Mission
         bool hasChanged = false;
         ParticleEmitter emitter = null;
         //Lazy solution, probably good enough
+        float size = 1 / Engine.Camera.Zoom;
         if(type == 0)
         {
-            emitter = new ParticleEmitter(Assets.Get(Sprites.Dot), Engine.DeltaSeconds, _startPosition, 0, 0, 0, 5f, Color.Cyan, EmitterType.EmissionOverDistance);
+            emitter = new ParticleEmitter(Assets.Get(Sprites.Dot), Engine.DeltaSeconds, _startPosition, 0, 0, 0, 5f / size, Color.Cyan, EmitterType.EmissionOverDistance) { particleTargetSize = new Vector2(size, size)};
         }
         else if(type == 1)
         {
-            emitter = new ParticleEmitter(Assets.Get(Sprites.Dot), Engine.DeltaSeconds, _startPosition, 0, 0, 0, 50f, Color.Red, EmitterType.EmissionOverDistance);
+            emitter = new ParticleEmitter(Assets.Get(Sprites.Dot), Engine.DeltaSeconds, _startPosition, 0, 0, 0, 50f / size, Color.Red, EmitterType.EmissionOverDistance) { particleTargetSize = new Vector2(size * 0.5f, size) };
         }
         bool exit = false;
 
@@ -760,12 +725,7 @@ public class Mission
                 futurePlanetPositions[i] += futurePlanetVelocities[i];
             }
             futurePosition += futureVelocity;
-            //Stops trajectory when it goes too far to prevent particle lag
-            Vector2 diff = futurePosition - _startPosition;
-            if(MathF.Abs(diff.X) > 2000 || MathF.Abs(diff.Y) > 1500)
-            {
-                return;
-            }
+
             Vector2 particlePos = futurePosition;
             if (SaveGame.PatchedConics)
             {
@@ -805,31 +765,6 @@ public class Mission
             }
         }
     }
-    public Vector2 GetNormalizedAcceleration(Vector2 _position)
-    {
-        Vector2 acceleration = Vector2.Zero;
-        foreach (var entity in Engine.SaveGame.CurrentMission.Entities)
-        {
-            if (entity is Planet planet)
-            {
-                acceleration -= planet.GetAcceleration(_position);
-            }
-        }
-        return acceleration;
-    }
-    public Vector2 NewSpawnLocation()
-    {
-        Vector2 spawnLocation;
-        do
-        {
-            float angle = (Util.Random.NextSingle() - 0.5f) * MathF.Tau;
-            float distanceMultiplier = 1 + (Util.Random.NextSingle() - 0.5f) / 4;
-            float distance = (Engine.BackBuffer.X + Engine.BackBuffer.Y) * distanceMultiplier / 3;
-            spawnLocation = ToUnitVector(angle) * distance;
-        }
-        while(IsColliding(spawnLocation, Vector2.Zero, 10, false, out float _) != null);
-        return spawnLocation;
-    }
     public void Draw(SpriteBatch _spriteBatch)
     {
         foreach(var comp in components)
@@ -848,13 +783,13 @@ public class MissionData(string _name, string _description, float _distance, flo
 {
     public string Name => _name;
     public string Description => _description;
-    public float OrbitDistance => _distance;
-    public float PickupDistance => _pickupDistance;
+    public float OrbitDistance => _distance; //Mission select
+    public float PickupDistance => _pickupDistance; //Pickup drone
     public int[] Prerequisites => _prerequisites;
     public int System => _system;
     public int PlayerProgression { get { if (SaveGame.DebugMode) { return 99; } else { return _playerProgression; } } }
     public bool IsRelaunchable => _isRelaunchable;
-    public float EdgeRadius => _radius;
+    public float EdgeRadius => _radius; //In game max distance
 }
 public interface ICondition 
 { 
