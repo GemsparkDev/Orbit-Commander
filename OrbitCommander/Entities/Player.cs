@@ -401,7 +401,7 @@ public class Player : Entity
         //Tanh prevents frac from going above 1
         float frac = MathF.Tanh(Vector2.Distance(Position, Engine.Camera.Position) / 750);
         Engine.Camera.Position = Position * frac + Engine.Camera.Position * (1 - frac) + Engine.Cursor.CursorPosition / 16 - Engine.BackBuffer / 32
-        + Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * new Vector2(Util.Random.NextSingle() - 0.5f, Util.Random.NextSingle() - 0.5f) * 50;
+        //+ Engine.ScreenShakeFactor * Engine.ScreenShakeFactor * new Vector2(Util.Random.NextSingle() - 0.5f, Util.Random.NextSingle() - 0.5f) * 50;
         var planet = (Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).ToArray());
         float sum = 0.75f;
         foreach (var p in planet)
