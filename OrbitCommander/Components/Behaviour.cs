@@ -3,7 +3,7 @@
 namespace OrbitCommander.Components;
 internal class Behaviour : IComponent
 {
-    private List<IEnumerator<int>> behaviours = [];
+    private readonly List<IEnumerator<int>> behaviours = [];
     public Behaviour AddBehaviour(IEnumerable<int> behaviour)
     {
         behaviours.Add(behaviour.GetEnumerator());

@@ -20,7 +20,7 @@ public class Entity : IMissionComponent
 {
     public static Player Player => Engine.SaveGame.Player;
     //TODO: Make sure to add null checks to all these!
-    public Transform Transform { get; private set; } //All game entities have transforms
+    public Transform Transform { get; } //All game entities have transforms
     public Vector2 Position { get => Transform.Position; set => Transform.Position = value; }
     public Vector2 Velocity { get { return Transform.Velocity; } set { Transform.Velocity = value; } }
     public float Angle { get { return Transform.Angle; } set { Transform.Angle = value; } }
@@ -103,7 +103,7 @@ public class Entity : IMissionComponent
         return false;
     }
     public bool isExpired = false;
-    private Dictionary<Type, IComponent> components = [];
+    private readonly Dictionary<Type, IComponent> components = [];
     public Entity(Vector2 _position, Vector2 _velocity, float _angle, float _angularVelocity)
     {
         Transform = new Transform() { Position = _position, Velocity = _velocity, Angle = _angle, AngularVelocity = _angularVelocity };
@@ -191,7 +191,7 @@ public class Entity : IMissionComponent
         return components.ContainsKey(typeof(T));
     }
     public T GetComponent<T>() where T : class, IComponent
-    {   
+    {
         if(components.TryGetValue(typeof(T), out IComponent comp))
         {
             return (T)comp;
@@ -251,10 +251,10 @@ public class Entity : IMissionComponent
             .AddComponent(new Friendly(entity) { Team = _team })
             .AddComponent(new Sprite(entity, SaveGame.ColorScheme.TeamColors[entity.Team]) { Texture = _texture })
             .AddComponent(new Health(entity, _health))
-            .AddComponent(new Collide(entity, delegate (int damage, bool _ignoreImmunity)
+            .AddComponent(new Collide(entity, (damage, _ignoreImmunity) =>
             {
                 damage = entity.Statuses.ModifyDamage(damage);
-                if(!_ignoreImmunity)
+                if (!_ignoreImmunity)
                 {
                     damage = (int)(Math.Round((float)damage * (1 - Math.Clamp(entity.InvincibilityCooldown, 0, 1))));
                 }
@@ -327,7 +327,7 @@ public class Entity : IMissionComponent
     public IEnumerable<int> DropItem(Func<Vector2, Vector2, float, Pickup> _action)
     {
         bool hasDroppedItem = false;
-        while (true)
+        while (!hasDroppedItem)
         {
             if (isExpired && !hasDroppedItem)
             {
@@ -421,7 +421,7 @@ public class Entity : IMissionComponent
     #region Bosses
     IEnumerable<int> SymmetryBoss()
     {
-        int damage = 5;
+        const int damage = 5;
         EnemyRange.particleVelocity = 500;
         CD =
         [
@@ -473,7 +473,7 @@ public class Entity : IMissionComponent
                         if (bulletCount < 2)
                         {
                             CD[0] = 0.1f;
-                            bulletCount += 1;
+                            bulletCount++;
                         }
                         else
                         {
@@ -489,7 +489,7 @@ public class Entity : IMissionComponent
                         if (missileCount < 3 - 3 * Health / MaxHealth)
                         {
                             CD[0] += 0.25f;
-                            missileCount += 1;
+                            missileCount++;
                             missileCooldown = 0.25f;
                         }
                         else
@@ -549,11 +549,11 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> OverloadBoss()
     {
-        int damage = 10;
+        const int damage = 10;
         EnemyRange.particleVelocity = 10;
         float octoshotCooldown = 10;
         int octoshots = 0;
-        float maxShieldCooldown = 3.33f;
+        const float maxShieldCooldown = 3.33f;
         float chargeCooldown = 5;
         float chargingWindup = 1;
         float shieldCooldown = maxShieldCooldown;
@@ -1049,7 +1049,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> ExodusBoss(bool isWeak = false)
     {
-        int damage = 8;
+        const int damage = 8;
         CD = [0, 0, 2.5f];
         EnemyRange.particleVelocity = 250;
         float missileGap = 0;
@@ -1209,7 +1209,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> VeilBoss()
     {
-        int damage = 12;
+        const int damage = 12;
         CD = [0];
         StealthAbility = 2;
         SensingAbility = -1;
@@ -1341,7 +1341,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> InfernoBoss()
     {
-        int damage = 3;
+        const int damage = 3;
         var flare = NewFlareBoss(Position - new Vector2(2000, 0), Velocity, 0, this);
         Engine.SaveGame.CurrentMission.Add(flare);
         CD = [1.5f];
@@ -1439,7 +1439,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> FlareBoss(Entity _inferno)
     {
-        int damage = 7;
+        const int damage = 7;
         EnemyRange.particleVelocity = 1000;
         CD = [
             1.5f, //Primary attack
@@ -1462,7 +1462,7 @@ public class Entity : IMissionComponent
             if(isDamaged)
             {
                 cdMod = 2;
-            }    
+            }
             cdMod *= (_inferno.Health <= 0 ? 0.5f : 1);
 
             Vector2 relativeVelocity = Player.Velocity - Velocity;
@@ -1553,7 +1553,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> SurgeBoss()
     {
-        int damage = 6;
+        const int damage = 6;
         CD = [0];
         List<Entity> children = [];
         for (float angle = 0; angle < MathF.Tau; angle += 1.61803398875f / 6)
@@ -1566,7 +1566,7 @@ public class Entity : IMissionComponent
         while (true)
         {
             var direction = Vector2.Normalize(Engine.SaveGame.Player.Position - Position);
-            if (children.Count <= 0)
+            if (children.Count == 0)
             {
                 if (Health <= 0)
                 {
@@ -1626,7 +1626,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> SurgeChild(Entity _parent, List<Entity> _allies)
     {
-        int vision = 75;
+        const int vision = 75;
         CD = [Util.Random.NextSingle() * 3, 0];
         while (true)
         {
@@ -1704,7 +1704,7 @@ public class Entity : IMissionComponent
             if (nearestEnemy != null)
             {
                 var relPos = nearestEnemy.Position - Position;
-                float bulletSpeed = 10;
+                const float bulletSpeed = 10;
                 var relativePosition = Vector2.Normalize(relPos + (nearestEnemy.Velocity - Velocity) * relPos.Length() / bulletSpeed);
                 if (CD[0] <= 0 && relPos.Length() < 250 && Vector2.Dot(Util.ToUnitVector(Angle), relativePosition) > 0.85f)
                 {
@@ -1880,7 +1880,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> Rope()
     {
-        int damage = 8;
+        const int damage = 8;
         CD = [Util.Random.NextSingle() * 5 + 1];
         while (true)
         {
@@ -1916,7 +1916,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> PursuerBoss(bool isWeak)
     {
-        int damage = 8;
+        const int damage = 8;
         Entity holo = null;
         Entity nearestEnemy = null;
         Entity targettingProjectile = null;
@@ -2067,7 +2067,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> StreamlineBoss(Entity _leftWing, Entity _rightWing)
     {
-        int damage = 12;
+        const int damage = 12;
         CD = [0];
         Engine.SaveGame.CurrentMission.Add(_leftWing);
         Engine.SaveGame.CurrentMission.Add(_rightWing);
@@ -2148,7 +2148,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> Wing(Entity _parent, float _offset)
     {
-        int damage = 8;
+        const int damage = 8;
         AddTag(Tags.IsChild);
         CD =
         [
@@ -2174,7 +2174,7 @@ public class Entity : IMissionComponent
                         List<Func<Vector2, Vector2, float, Entity>> bullets = [];
                         for (int i = 0; i < 3; i++)
                         {
-                            bullets.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { return NewPulseShot(_position, _velocity, _angle, 0, Team, damage, true, 0); });
+                            bullets.Add((Vector2 _position, Vector2 _velocity, float _angle) => NewPulseShot(_position, _velocity, _angle, 0, Team, damage, true, 0));
                         }
                         Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, Velocity + dir * 10 + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()) * 2, Angle, Team, damage, bullets, 0.25f));
                         SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Position);
@@ -2216,7 +2216,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> DeadeyeBoss()
     {
-        int damage = 8;
+        const int damage = 8;
         CD =
         [
             0, //Gun 
@@ -2240,7 +2240,7 @@ public class Entity : IMissionComponent
                 if (CD[0] <= 0)
                 {
                     Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, Velocity + Util.ToUnitVector(Angle) * 7, Angle, Team, 6, 
-                        [delegate(Vector2 _position, Vector2 _velocity, float _angle) { return NewAssassinShot(_position, _velocity, _angle, 0, Team, damage); }], 0.5f, 0, true));
+                        [((Vector2 _position, Vector2 _velocity, float _angle) => { return NewAssassinShot(_position, _velocity, _angle, 0, Team, damage); })], 0.5f, 0, true));
                     SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Position);
                     CD[0] = 1;
                 }
@@ -2248,7 +2248,7 @@ public class Entity : IMissionComponent
                 {
                     float cooldown = 1.5f - 0.25f * bullets;
                     Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, Velocity + Util.ToUnitVector(Angle + 0.1f * bullets) * 8, Angle + 0.1f * bullets, Team, 6,
-                        [delegate (Vector2 _position, Vector2 _velocity, float _angle) { return NewAssassinShot(_position, _velocity, _angle, 0, Team, damage); }], cooldown, 0, true));
+                        [((_position, _velocity, _angle) => { return NewAssassinShot(_position, _velocity, _angle, 0, Team, damage); })], cooldown, 0, true));
                     Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, Velocity + Util.ToUnitVector(Angle - 0.1f * bullets) * 8, Angle - 0.1f * bullets, Team, 6,
                         [delegate (Vector2 _position, Vector2 _velocity, float _angle) { return NewAssassinShot(_position, _velocity, _angle, 0, Team, damage); }], cooldown, 0, true));
                     SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Position);
@@ -2369,9 +2369,9 @@ public class Entity : IMissionComponent
                             List<Func<Vector2, Vector2, float, Entity>> finalBullets = [];
                             for (int j = 0; j < 3; j++)
                             {
-                                finalBullets.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { return NewPulseShot(_position, _velocity, _angle, 0, Team, damage, false, 1); });
+                                finalBullets.Add((Vector2 _position, Vector2 _velocity, float _angle) => NewPulseShot(_position, _velocity, _angle, 0, Team, damage, false, 1));
                             }
-                            splitters.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { return NewSplitter(_position, _velocity, _angle, Player.Team, (int)(damage * 1.5f), finalBullets, 0.05f, 1); });
+                            splitters.Add((_position, _velocity, _angle) => NewSplitter(_position, _velocity, _angle, Player.Team, (int)(damage * 1.5f), finalBullets, 0.05f, 1));
                         }
                         var dir = Vector2.Normalize(relativePosition);
                         Engine.SaveGame.CurrentMission.Add(NewSplitter(Position, nearestEnemy.Velocity + dir * 8, Util.ToAngle(dir), Team, damage * 2, splitters, 0.05f));
@@ -2639,7 +2639,7 @@ public class Entity : IMissionComponent
 
                 }
             }
-            float speed = (relativePosition).Length() / 75;
+            float speed = relativePosition.Length() / 75;
             Vector2 gravityForce = GetAcceleration();
             float theta = MathF.Atan2(gravityForce.Y, gravityForce.X);
             GoToPosition(nearestEnemy.Position + 100 * new Vector2(MathF.Cos(theta), MathF.Sin(theta)), speed);
@@ -2889,7 +2889,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> Decoy()
     {
-        int damage = 20;
+        const int damage = 20;
         float targetAngle;
         while (true)
         {
@@ -3278,7 +3278,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> Shotgunner()
     {
-        int damage = 3;
+        const int damage = 3;
         var shield = NewShield(this, 3, 25, 0, 0, Team);
         Engine.SaveGame.CurrentMission.Add(shield);
         EnemyRange.particleVelocity = 200;
@@ -3365,7 +3365,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> Hovercraft()
     {
-        int damage = 2;
+        const int damage = 2;
         float thrust;
         float cooldown = 1;
         int shots = 0;
@@ -3466,7 +3466,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> AdvancedFighter()
     {
-        int damage = 3;
+        const int damage = 3;
         CD = [0];
         EnemyRange.particleVelocity = 500;
         float tripleCooldown = 0;
@@ -3575,7 +3575,7 @@ public class Entity : IMissionComponent
     }
     IEnumerable<int> StealthFighter()
     {
-        int damage = 10;
+        const int damage = 10;
         EnemyRange.particleVelocity = 500;
         SensingAbility = -1;
         StealthAbility = 0;
@@ -3620,7 +3620,7 @@ public class Entity : IMissionComponent
                 DrawLine(Util.ToAngle(targetVector), cd, 2);
                 if (diff < 0.2f)
                 {
-                    if(cd > 0)
+                    if (cd > 0)
                     {
                         cd -= Engine.DeltaSeconds;
                     }
@@ -4026,7 +4026,7 @@ public class Entity : IMissionComponent
     #region Infrastructure
     IEnumerable<int> Mothership()
     {
-        int damage = 8;
+        const int damage = 8;
         CD = [0];
         EnemyRange.particleVelocity = 300;
         float furnaceCooldown = 20;
@@ -4920,7 +4920,7 @@ public class Entity : IMissionComponent
         }
         List<(Func<float> CalculatePriority, float executionTime, Action result)> possibleActions = 
         [
-            (delegate{ return ((salvagedEnemies.Count > 0) ? 10 : -1); }, 1f, 
+            (delegate{ return ((salvagedEnemies.Count > 0) ? 10 : -1); }, 1f,
             delegate
             {
                 salvagedEnemies[0].isExpired = false;
@@ -4928,6 +4928,10 @@ public class Entity : IMissionComponent
                 salvagedEnemies[0].Position = Position;
                 salvagedEnemies[0].Velocity = Velocity;
                 salvagedEnemies[0].Health = salvagedEnemies[0].MaxHealth;
+                if(Util.Random.NextSingle() > 0.6667f)
+                {
+                    salvagedEnemies[0].GetComponent<Behaviour>().AddBehaviour(salvagedEnemies[0].DropItem(ItemFactory.NewScrap));
+                }
 
                 Engine.SaveGame.CurrentMission.Add(salvagedEnemies[0]);
                 if(salvagedEnemies[0].HasComponent<Attack>() && salvagedEnemies[0].Damage > 0)
@@ -4953,6 +4957,11 @@ public class Entity : IMissionComponent
                 attackDrones.Add(fighter);
                 Engine.SaveGame.CurrentMission.Add(fighter);
                 fighter.AddComponent(commands);
+                if(Util.Random.NextSingle() > 0.6667f)
+                {
+                    fighter.GetComponent<Behaviour>().AddBehaviour(fighter.DropItem(ItemFactory.NewScrap));
+                }
+
                 attackDronesMade++;
             }), //Create a fighter
             (delegate{ return (resources.Value / 20 - 1) / (supportDrones.Count + 1) * (attackDronesMade + 1) / (attackDrones.Count + 1); }, 5,
@@ -4962,6 +4971,10 @@ public class Entity : IMissionComponent
                 var scrapper = NewScrapper(Position, Velocity, 0, Team, this);
                 supportDrones.Add(scrapper);
                 scrapper.AddComponent(commands);
+                if(Util.Random.NextSingle() > 0.6667f)
+                {
+                    scrapper.GetComponent<Behaviour>().AddBehaviour(scrapper.DropItem(ItemFactory.NewScrap));
+                }
                 Engine.SaveGame.CurrentMission.Add(scrapper);
             }), //Create a scrapper
         ];
@@ -5003,13 +5016,13 @@ public class Entity : IMissionComponent
                 {
                     var randomAngle = Util.Random.NextSingle() * MathF.Tau;
                     Vector2 pos = planets[i].Position + Util.ToUnitVector(randomAngle) * planets[i].ColliderRadius;
-                    if(landModules.Any(x => Vector2.Distance(x.Position, pos) < 100))
+                    if(!landModules.Any(x => Vector2.Distance(x.Position, pos) < 100))
                     {
-                        continue;
+                        commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, repairer));
                     }
                     else
                     {
-                        commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, repairer));
+                        continue;
                     }
                 }
                 CD[0] = 15 + 30 * Util.Random.NextSingle();
@@ -5023,7 +5036,7 @@ public class Entity : IMissionComponent
                 if(shotsFired >= 100)
                 {
                     shotsFired = 0;
-                    resources.Value -= 1;
+                    resources.Value--;
                 }
             }
             prevHealth = Health;
@@ -5536,7 +5549,7 @@ public class GrapplingHook : Entity
     }
     internal class LatchedEntity(Entity _entity, Vector2 _position) : ILatchable
     {
-        public Vector2 Position => (_entity.HasTag(Tags.OffsetGrapple) ? _position + _entity.Position : _entity.Position);
+        public Vector2 Position => _entity.HasTag(Tags.OffsetGrapple) ? _position + _entity.Position : _entity.Position;
         public bool IsExpired => _entity.isExpired;
         public void ApplyForce(Vector2 _force)
         {
@@ -5648,10 +5661,10 @@ public class GrapplingHook : Entity
 }
 public class FlameBolt : Entity
 {
-    float maxTimeLeft;
+    readonly float maxTimeLeft;
     float temp;
-    private ParticleEmitter emitter;
-    private ParticleEmitter collider = new ParticleEmitter(Assets.Get(Sprites.Dot), Vector2.Zero, 0, Color.Yellow) { isEmitterActive = false };
+    private readonly ParticleEmitter emitter;
+    private readonly ParticleEmitter collider = new(Assets.Get(Sprites.Dot), Vector2.Zero, 0, Color.Yellow) { isEmitterActive = false };
     public override float ColliderRadius
     {
         get
@@ -5702,7 +5715,7 @@ public class FlameBolt : Entity
         emitter = _emitter;
         maxTimeLeft = _timeLeft;
         temp = _temp;
-        AddComponent(new Collide(this, delegate (int _damage, bool _ignoreImmunity)
+        AddComponent(new Collide(this, (_damage, _ignoreImmunity) =>
         {
             isExpired = true;
             return _damage;
