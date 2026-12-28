@@ -14,7 +14,7 @@ public static class UI
     public static Color UltraDark { get; } = new Color(26, 26, 26);
     //Real Windows
     public static TabbedWindow TerminalMenu { get; } = new TabbedWindow(new Vector2(0, -1 - (Assets.DimsOf(Sprites.Terminal).Y - Assets.DimsOf(Sprites.TerminalSlider).Y) * 4 / Engine.BackBuffer.Y), Assets.Get(Sprites.Terminal), null, null, null, null, Engine.RealUI) { Alignment = Alignment.Top, CurrentTab = 1 }; //0: Player / Fuse menu, 1: Keybind / Settings menu, 2: Floppy menu
-    public static Window TacticalMenu { get; } = new Window(new Vector2(1, 0), Assets.Get(Sprites.GargantuanPanel), Engine.RealUI) { Alignment = Alignment.Right };
+    public static Window TacticalMenu { get; } = new Window(new Vector2(1, 1), Assets.Get(Sprites.GargantuanPanel), Engine.RealUI) { Alignment = Alignment.BottomRight };
 
     //Virtual Windows
     public static TabbedWindow MissionSelect { get; } = new TabbedWindow(new Vector2(-1, 0), Assets.Get(Sprites.GargantuanPanel), Assets.Get(Sprites.Tab), Assets.Get(Sprites.SelectedTab), Assets.Get(Sound.Interact), 2, Engine.VirtualUI)
@@ -34,7 +34,7 @@ public static class UI
     //Tactical Menu
     public static Button MapToggle { get; } = new Button(Vector2.Zero, Assets.Get(Sprites.SwitchOff), TacticalMenu, [0], Assets.Get(Sprites.SwitchOn));
     public static Button SwapGuns { get; } = new Button(new Vector2(-100, 0), Assets.Get(Sprites.ApplyButton), TacticalMenu, [0], Assets.Get(Sprites.PressedApply)) { IsSwitch = false };
-    public static Button AimAssist { get; } = new Button(new Vector2(100, 0), Assets.Get(Sprites.SwitchOff), TacticalMenu, [0], Assets.Get(Sprites.SwitchOn));
+    public static Button AimAssist { get; } = new Button(new Vector2(100, 0), Assets.Get(Sprites.SwitchOn), TacticalMenu, [0], Assets.Get(Sprites.SwitchOff));
     //Settings
     public static Button PatchedConicsToggle { get; } = new Button(new Vector2(TerminalMenu.Size.X/ 2.5f, -TerminalMenu.Size.Y/2 * 8 / 10), Assets.Get(Sprites.SwitchOn), TerminalMenu, [0], Assets.Get(Sprites.SwitchOff));
     public static Button ShaderToggle { get; } = new Button(new Vector2(TerminalMenu.Size.X / 2.5f, -TerminalMenu.Size.Y / 2 * 6 / 10), Assets.Get(Sprites.SwitchOn), TerminalMenu, [0], Assets.Get(Sprites.SwitchOff));

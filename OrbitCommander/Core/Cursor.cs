@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using UILib.Content;
 using OrbitCommander.UIElements;
+using System.Diagnostics;
 
 namespace OrbitCommander.Core;
 public class Cursor(Vector2 _center)
@@ -17,9 +18,10 @@ public class Cursor(Vector2 _center)
     public Vector2 OldHandPosition { get; private set; } = new Vector2(_center.X / 2, _center.Y * 0.8f);
     private Vector2 handVelocity = Vector2.Zero;
     private Vector2 relativePosition = Vector2.Zero;
+    private Vector2 previousState = Vector2.Zero;
     public Vector2 CursorPosition { get; private set; } = _center;
     public Vector2 OldCursorPosition { get; private set; } = _center;
-    private List<Vector2> relativePositions = [];
+    private readonly List<Vector2> relativePositions = [];
     public void Update()
     {
         //So the user can escape the game if needed
@@ -28,8 +30,11 @@ public class Cursor(Vector2 _center)
             return;
         }
         var state = Mouse.GetState();
-        relativePosition = new Vector2(state.Position.X, state.Position.Y) - Engine.BackBuffer / 2;
+        relativePosition = new Vector2(state.Position.X, state.Position.Y) - previousState;
         Mouse.SetPosition((int)(Engine.BackBuffer.X / 2), (int)(Engine.BackBuffer.Y / 2));
+        state = Mouse.GetState();
+        previousState = new Vector2(state.Position.X, state.Position.Y);
+        //Prevents strangeness with the position being offset from the backbuffer
 
         OldCursorPosition = CursorPosition;
         OldHandPosition = HandPosition;
@@ -90,7 +95,7 @@ public class Cursor(Vector2 _center)
     public void DrawCursor(SpriteBatch _spriteBatch)
     {
         Vector2 newPosition = CursorPosition;
-        float count = 2;
+        const float count = 2;
         float i = 0;
         relativePositions.Add(CursorPosition - OldCursorPosition);
         if (relativePositions.Count > count)
@@ -129,7 +134,7 @@ public class Cursor(Vector2 _center)
             {
                 float lerp = i / distance;
                 //TODO; Figure out why the color isn't smooth.
-                float t1 = 40 / (distance + 40) * (1 - lerp) + 40 / (nextRelative.Length() + 40) * (lerp);
+                float t1 = 40 / (distance + 40) * (1 - lerp) + 40 / (nextRelative.Length() + 40) * lerp;
                 float transparency = MathF.Sqrt(t1) * MathF.Sqrt((j + 1) / count) * 0.01f;
                 if (distance < 25)
                 {
