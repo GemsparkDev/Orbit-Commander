@@ -1,7 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OrbitCommander.Entities;
-using OrbitCommander.Components;
 using OrbitCommander.Core;
 
 namespace OrbitCommander.Components;

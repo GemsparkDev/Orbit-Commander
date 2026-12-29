@@ -18,8 +18,8 @@ public class Dialogue
         text = [_text];
         icon = _icon;
     }
-    private List<string> text;
-    private Texture2D icon;
+    private readonly List<string> text;
+    private readonly Texture2D icon;
     private float time = 0;
     private int index = 0;
     private const float WINDUP = 0.5f;

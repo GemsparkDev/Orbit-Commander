@@ -8,9 +8,9 @@ using System;
 namespace OrbitCommander.Components;
 public class Atmosphere : IComponent
 {
-    private Texture2D atmosphere;
-    private float atmosphereStrength;
-    private float mass;
+    private readonly Texture2D atmosphere;
+    private readonly float atmosphereStrength;
+    private readonly float mass;
     private Entity Entity { get; }
     public bool IsSun { get; set; } = false;
     public Atmosphere(Entity _entity, float _atmosphereStrength, float _mass) : base()

@@ -3,28 +3,25 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using OrbitCommander.Story;
 using OrbitCommander.Particles;
 using OrbitCommander.MissionComponents;
 using OrbitCommander.Entities;
 using OrbitCommander.Components;
-using System.Diagnostics;
 using static OrbitCommander.Core.Util;
-using UILib.Content;
 //using System.Numerics;
 
 namespace OrbitCommander.Core;
 public class Mission
 {
     //Maximum distance for any detection when sensing = stealth
-    public static float StealthRange { get; private set; } = 1000;
+    public static float StealthRange { get; } = 1000;
     //Threshold of detection for enemies
-    public static float StealthThreshold { get; private set; } = 0.75f;
+    public static float StealthThreshold { get; } = 0.75f;
     public static readonly List<(MissionData data, Func<Mission> instance)> missions =
     [
         (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 800, [], 0, 2000, 0),
-        delegate(){Entity m;
+        () => {Entity m;
         return new Mission([
             new Planet(new Vector2(2000, 0), Planet.GetOrbitalVelocity(new Vector2(2000, 0), Vector2.Zero, 20000), 500, 3f, false, Color.Cyan),
             new Planet(Vector2.Zero, Vector2.Zero, 20000, 16, true, Color.Cyan),
@@ -37,7 +34,7 @@ public class Mission
             new CustomSpawner(new Vector2(0, -8*50 - Assets.DimsOf(Sprites.Mothership).Y / 2)), Sound.None);}),
         //T1
         (new("Sandbox", "", 100, 3000, [], 3, 4000, 4),
-        delegate(){ Entity a = null, b, c = null;return new([
+        () => { Entity a = null, b, c = null;return new([
             a=Entity.NewButton(new Vector2(-100, -50), Vector2.Zero, 0, delegate { Engine.SaveGame.CurrentMission.Add(ItemFactory.NewScrap(a.Position + new Vector2(0, 100))); }),
             b=Entity.NewMothership(new Vector2(100, -50), Vector2.Zero, 0),
             Entity.NewRepairer(new Vector2(0, -50), Vector2.Zero, 0, [], [], new Objectives()),
@@ -49,7 +46,7 @@ public class Mission
 
         //TODO: Add custom "Humanlike" enemies
         (new MissionData("Crossfire", "Sensors indicate a group fighting against the same hostiles encountered during our crash landing.\nAiding them could gain us a powerful ally.", 140, 2000, [0], 0, 3000, 2),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 15000, 12, true, Color.White); Entity e; return new([
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 15000, 12, true, Color.White); Entity e; return new([
             p.AddComponent(new Ring(p) { Mass = 15000 }),
             Entity.NewControlCenter(new Vector2(1200, 0), Planet.GetOrbitalVelocity(new Vector2(1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
             Entity.NewControlCenter(new Vector2(-1200, 0), Planet.GetOrbitalVelocity(new Vector2(-1200, 0), Vector2.Zero, 20000), 0, Team.Friendly),
@@ -67,7 +64,7 @@ public class Mission
 
         (new("Showdown", "Our activities appear to have gathered the attention of an advanced drone.\nDefeat it to move to the next system.",
         50, 2000, [1], 0, 2000, 2),
-        delegate(){Entity a;return new([
+        () => {Entity a;return new([
             new Planet(Vector2.Zero, Vector2.Zero, 5000, 3, true, Color.Cyan),
             new Planet(new Vector2(400, 0), Planet.GetOrbitalVelocity(new Vector2(400, 0), Vector2.Zero, 5000), 240, 1f, false, Color.Cyan),
             new Planet(new Vector2(-600, 0), -Planet.GetOrbitalVelocity(new Vector2(-600, 0), Vector2.Zero, 5000) * 1.2f, 120, 0.6f, false, Color.Yellow),
@@ -77,12 +74,12 @@ public class Mission
             new DropSpawner(1500));}),
 
         (new("Warp Gate", "Scans indicate that a large enemy fleet is coming our way after the loss of their prototype.\nRecommended action: Leave the system immediately.", 170, 2000, [2], 0, 2000, 3),
-        delegate(){Entity a;return new([a=Entity.NewWarpGate(Vector2.Zero, Vector2.Zero, 0)], new Conditional([new Custom(a)], Win()), new PlayerSpawner(new Vector2(0, 500)), Sound.None);}),
+        () => {Entity a;return new([a=Entity.NewWarpGate(Vector2.Zero, Vector2.Zero, 0)], new Conditional([new Custom(a)], Win()), new PlayerSpawner(new Vector2(0, 500)), Sound.None);}),
 
         //T2
 
         (new("Assault", "It appears the enemy has improved their fleet, and has pushed the mothership to a non-ideal location.\nDefend the mothership and defeat the fortified miner base on this planet.", 150, 2000, [], 1, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 20000, 9f, true, Color.Cyan);
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 20000, 9f, true, Color.Cyan);
             Entity a,b,c,d,e,f,g;return new([
             p.AddComponent(new Atmosphere(p, 1.8f, 20000)),
             new Planet(new Vector2(0, 1800), Planet.GetOrbitalVelocity(new Vector2(0, 1800), Vector2.Zero, 20000), 1500, 2f, false, Color.Cyan),
@@ -100,7 +97,7 @@ public class Mission
              new CustomSpawner(new Vector2(0, 1650)));}),
 
         (new("Gas Giant", "", 10, 900, [4], 1,2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 16000, 4, true, new Color(167, 156, 134));
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 16000, 4, true, new Color(167, 156, 134));
             return new([
             new Tip("Press C to access the construct menu.\nEach construct costs one scrap.", new Vector2(0, -500)),
             p.AddComponent(new Atmosphere(p, 6, 16000))
@@ -111,7 +108,7 @@ public class Mission
             ], new Conditional([new WaveGoal(30)], SendPickup()), new GliderSpawner(new Vector2(-800, -1100)));}),
 
         (new("Flight of the bumblebee.", "The enemy fleet's fastest fighter appears to have arrived to this planet and is blocking our path.\nDefeating it appears to be the only way forward.", 150, 2000, [5], 1, 2000),
-        delegate(){Entity a; return new([
+        () => {Entity a; return new([
             new Planet(Vector2.Zero, Vector2.Zero, 5000, 4.5f, true, Color.Cyan),
             new Planet(new Vector2(600, 0), Planet.GetOrbitalVelocity(new Vector2(600, 0), Vector2.Zero, 5000), 240, 1f, false, Color.Cyan),
             new Planet(new Vector2(-600, 0), Planet.GetOrbitalVelocity(new Vector2(-600, 0), Vector2.Zero, 5000), 240, 1f, false, Color.Cyan),
@@ -121,7 +118,7 @@ public class Mission
             new DropSpawner(1500));}),
 
         (new("Warp Gate", "The enemy fleet is still hot on our tail.", 100, 2000, [6], 1, 2000, 3, true),
-        delegate(){Entity a;return new([
+        () => {Entity a;return new([
             new Planet(Vector2.Zero, Vector2.Zero, 150, 3, true, Color.OldLace),
             new Tip("Press left shift to return to the previous system. Press right shift to enter the next system.", new Vector2(0, 3 * 50)),
             a=Entity.NewWarpGate(new Vector2(0, 450), -Planet.GetOrbitalVelocity(new Vector2(0, 450), Vector2.Zero, 150), 0),
@@ -131,7 +128,7 @@ public class Mission
         //T3
 
         (new("Black Hole", "", 0, 1000, [], 2, 2000),
-        delegate(){return new Mission([
+        () => {return new Mission([
             new Planet(new Vector2(0, 500), Vector2.Zero, 5000, 0.1f, true, Color.Black),
             ItemFactory.NewScrap(new Vector2(0, -8*50), Vector2.Zero, -0.03f),
             Entity.NewFighter(Vector2.Zero, Vector2.Zero, 0, Team.Hostile )],
@@ -139,7 +136,7 @@ public class Mission
             new GliderSpawner(new Vector2(-1000, -700)), Sound.None);}),
 
         (new("Binary system", "It seems plans for a mass relay have been abandoned here.\nConstruct it to recieve some advanced equipment from our previous stations.", 0, 2000, [8], 2, 2000),
-        delegate(){Entity a;return new([
+        () => {Entity a;return new([
             new Planet(new Vector2(500, 0), new Vector2(0, 1.05f), 10000, 7, false, Color.Cyan) { Temperature = -1.1f},
             new Planet(new Vector2(-1000, 0), new Vector2(0, -2.1f), 5000, 4f, false, Color.Orange) { Temperature = 1.1f },
             new WaveSpawner(T3, 1, true),
@@ -148,7 +145,7 @@ public class Mission
             new DropSpawner(1500));}),
 
         (new("Veiled", "Sensors indicate that our actions have been spied on by the enemy.\nDestroy it.",  0, 2000, [9], 2, 2000),
-        delegate(){Entity a;return new([
+        () => {Entity a;return new([
             new Planet(Vector2.Zero, Vector2.Zero, 4000, 4.5f, true, new Color(0.03f, 0.05f, 0.08f)),
             new Planet(new Vector2(600, 0), Planet.GetOrbitalVelocity(new Vector2(600, 0), Vector2.Zero, 4000) * 1.05f, 500, 1.5f, false, new Color(0.06f, 0.08f, 0.12f)),
             new WaveSpawner(T3, 1.1f, false),
@@ -157,8 +154,8 @@ public class Mission
             new DropSpawner(1500));}),
 
         (new("Inferno", "Your intel has led you here. Finish this.",  0, 1500, [10], 2, 4000),
-        delegate(){
-            var p = new Planet(Vector2.Zero, Vector2.Zero, 160000, 6, true, new Color(0.9f, 1f, 0.75f)) { Temperature = 5 };
+        () => {
+            Planet p = new(Vector2.Zero, Vector2.Zero, 160000, 6, true, new Color(0.9f, 1f, 0.75f)) { Temperature = 5 };
             Entity a; return new([
             p.AddComponent(new Atmosphere(p, 50, 160000) { IsSun = true }),
             new Planet(new Vector2(0, 2000), Planet.GetOrbitalVelocity(new Vector2(0, 2000), Vector2.Zero, 160000) * 0.99f, 8000, 4, false, new Color(0.95f, 0.2f, 0.1f)) { Temperature = 2 },
@@ -167,10 +164,10 @@ public class Mission
             new GliderSpawner(new Vector2(-1500, -2000)), Sound.None);}),
 
         (new MissionData("Retrieval","A boss is here that has stolen your module. Retrieve it.", 160, 800, [], 0, 2000, 0),
-        delegate(){Entity m;
+        () => {Entity m;
         return new Mission([
             new Planet(Vector2.Zero, Vector2.Zero, 10000, 8, true, Color.Cyan),
-            m = Entity.NewMothership(new Vector2(0, -8*50 - Assets.DimsOf(Sprites.Mothership).Y / 2), Vector2.Zero, 0f), 
+            m = Entity.NewMothership(new Vector2(0, -8*50 - Assets.DimsOf(Sprites.Mothership).Y / 2), Vector2.Zero, 0f),
             new ModuleStealer()],
             new Conditional([new Protect([m])], Win()),
             new DropSpawner(1000)); }),
@@ -178,7 +175,7 @@ public class Mission
                 //Epilogue
         (new("Boss Rush", "",
         100, 2000, [], 3, 2000, 4),
-        delegate(){ Entity b;return new([
+        () => { Entity b;return new([
             new Planet(Vector2.Zero, Vector2.Zero, 3500, 4, true, Color.Cyan),
             new BossRush(),
             b=Entity.NewOrbiter(new Vector2(400, 0), Planet.GetOrbitalVelocity(new Vector2(400, 0), Vector2.Zero, 3500), 0),
@@ -187,29 +184,29 @@ public class Mission
 
         (new("Sentry Defense", "We've been assigned to defend this small planet.\n *Repair will not be available for this mission*",
         100, 2000, [], 3, 2000, 1),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 3500, 4, true, Color.Cyan); Entity a,b;return new([
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 3500, 4, true, Color.Cyan); Entity a,b;return new([
             p.AddComponent(new Ring(p) { Mass = 3500 }),
             new WaveSpawner(T1, 0.75f, true),
             new IntroCutscene(SentryDialogue),
             a=Entity.NewTurret(new Vector2(0, -200 - Assets.DimsOf(Sprites.TurretBase).Y / 2), Vector2.Zero, 0),
             b=Entity.NewOrbiter(new Vector2(400, 0), Planet.GetOrbitalVelocity(new Vector2(400, 0), Vector2.Zero, 3500), 0),
-        ], new Conditional([new Protect([a,b]), new WaveGoal(30)], SendPickup()), 
+        ], new Conditional([new Protect([a,b]), new WaveGoal(30)], SendPickup()),
          new DropSpawner(1500));} ),
 
         (new("Meet the locals", "Local scans indicate a nearby mineral rich planet occupied by enemy forces. \nCapturing this site will aid in future resource gathering.",
         400, 2000, [], 3, 2000, 2),
-        delegate(){Entity a;return new([
+        () => {Entity a;return new([
             new Planet(Vector2.Zero, Vector2.Zero, 15000, 6f, true, Color.Cyan),
             new Planet(new Vector2(0, 800), Planet.GetOrbitalVelocity(new Vector2(0, 800), Vector2.Zero, 15000) * 0.85f, 1000, 1f, false, Color.Cyan),
             new Tip("Press Q to use your special ability.\nCtrl to toggle aim assist.", new Vector2(0, -6*50)),
             new WaveSpawner(T1, 0.75f, true),
             a=Entity.NewLargeMiner(new Vector2(0, -6*50 - Assets.Get(Sprites.LargeMiner).Height/2), Vector2.Zero, 0)
-        ], new Conditional([new Kill([a])],SendPickup()), 
+        ], new Conditional([new Kill([a])],SendPickup()),
         new DropSpawner(1500));}),
 
         (new("???", "Sensor data shows that this site has an unusually high temperature.\nInvestigate possible enemy interferance.", 145, 1000, [], 3, 4000, 3, true),
         //Note: The player construct menu and the Quantum Resonator both use the name of this mission for their special behavior. When changing, make sure their name is updated as well.
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 50000, 12, true, new Color(255, 219, 0)) { Temperature = 0.5f };
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 50000, 12, true, new Color(255, 219, 0)) { Temperature = 0.5f };
             return new([
             p.AddComponent(new Atmosphere(p, 1.5f, 50000))
             .AddComponent(new Ring(p) { Mass = 50000 }),],
@@ -217,7 +214,7 @@ public class Mission
             new PlayerSpawner(new Vector2(-2000, -2000)), Sound.None);}),
 
         (new("Base of Operations", "We have deployed several communication stations to this site.\nProtect the location for future development.", 130, 2000, [], 3, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 30000, 10f, true, Color.HotPink); Entity a,b,c; return new([
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 30000, 10f, true, Color.HotPink); Entity a,b,c; return new([
             p.AddComponent(new Ring(p) { Mass = 30000 }),
             new WaveSpawner(T2, 1, false),
             a=Entity.NewCommunicator(new Vector2(MathF.Sin(1.02f), -MathF.Cos(1.02f)), Vector2.Zero, 1.02f, Team.Friendly),
@@ -227,16 +224,16 @@ public class Mission
         ], SendPickup()), new DropSpawner(500));}),
 
         (new("Extraction", "Our success has led us to deploying a miner on this deceptively dense planet.\nDefend it from the incoming enemy forces.", 200, 2000, [], 3, 2000),
-        delegate(){Entity a;return new([
-            new Planet(Vector2.Zero, Vector2.Zero, 25000, 7f, true, Color.Cyan), 
+        () => {Entity a;return new([
+            new Planet(Vector2.Zero, Vector2.Zero, 25000, 7f, true, Color.Cyan),
             new Planet(new Vector2(800, 0), Planet.GetOrbitalVelocity(new Vector2(800, 0), Vector2.Zero, 25000), 150, 0.5f, false, Color.Cyan),
             new WaveSpawner(T2, 1, true),
             a=Entity.NewMiner(new Vector2(0, -7*50), Vector2.Zero, 0),
-            ], new Conditional([new Protect([a]), new WaveGoal(30)], Win()), 
+            ], new Conditional([new Protect([a]), new WaveGoal(30)], Win()),
              new DropSpawner(1500));}),
 
         (new("Trader", "This friendly trader invites us to upgrade our modules in exchange for resources", 80, 2000, [], 3, 2000, 3, true),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 6000, 6, true, Color.Cyan);
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 6000, 6, true, Color.Cyan);
             return new([
             p.AddComponent(new Atmosphere(p, 0.8f, 6000))
              .AddComponent(new Ring(p) { Mass = 6000 }),
@@ -245,25 +242,25 @@ public class Mission
             new PlayerSpawner(new Vector2(-2000, -2000)));}),
 
         (new("Clockwork creation", "A strange sentinal appears to be housed on this ancient planet.\nDismantling it may yield unusual resources.", 60, 2000, [], 3, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 4000, 3, true, Color.Wheat);
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 4000, 3, true, Color.Wheat);
             Entity a;return new([
             p.AddComponent(new Atmosphere(p, 1.5f, 4000)),
             new Planet(new Vector2(500, 0), Planet.GetOrbitalVelocity(new Vector2(500, 0), Vector2.Zero, 4000), 300, 1f, false, Color.Wheat),
             new WaveSpawner(T2, 1f, true),
-            a=Entity.NewClockworkBoss(new Vector2(0, -6*50), Vector2.Zero, 0, Team.Hostile)], 
+            a=Entity.NewClockworkBoss(new Vector2(0, -6*50), Vector2.Zero, 0, Team.Hostile)],
             new Conditional([new Kill([a])], SendPickup()),
             new DropSpawner(1500));}),
 
         (new("Ice giant", "The unusual conditions in this system have resulted in unique developments in the enemies technology.\nBe prepared for advanced enemy cloaking.", 0, 1000, [], 3, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 10000, 3, true, new Color(41, 144, 181)) { Temperature = -20 };
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 10000, 3, true, new Color(41, 144, 181)) { Temperature = -20 };
             return new([
             p.AddComponent(new Atmosphere(p, 15, 10000) { IsSun = true }),
-            new WaveSpawner(T2, 1f, false),], 
+            new WaveSpawner(T2, 1f, false),],
             new Conditional([new WaveGoal(30)], SendPickup()),
             new GliderSpawner(new Vector2(-800, -1300)));}),
 
         (new("Hack", "The enemy has set up a mesh node network for storing information.\nHack it to discover the location of their leader.", 0, 2000, [], 3, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 18000, 6f, true, Color.Cyan) { Temperature = -2 };
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 18000, 6f, true, Color.Cyan) { Temperature = -2 };
             Entity a,b,c;return new([
             p.AddComponent(new Atmosphere(p, 1.5f, 18000)),
             new Planet(new Vector2(1100, 0), Planet.GetOrbitalVelocity(new Vector2(1100, 0), Vector2.Zero, 18000), 1500, 1.5f, false, Color.Cyan) { Temperature = -2 },
@@ -271,31 +268,31 @@ public class Mission
             a=Entity.NewMeshNetworkNode(new Vector2(0, -1), Vector2.Zero, 0),
             b=Entity.NewMeshNetworkNode(new Vector2(1250, 0),-Planet.GetOrbitalVelocity(new Vector2(150, 0),
                 Vector2.Zero, 1500) + Planet.GetOrbitalVelocity(new Vector2(1100, 0), Vector2.Zero, 18000), 0),
-            c=Entity.NewMeshNetworkNode(new Vector2(-500, 0), -Planet.GetOrbitalVelocity(new Vector2(-500, 0), Vector2.Zero, 18000), 0)], 
+            c=Entity.NewMeshNetworkNode(new Vector2(-500, 0), -Planet.GetOrbitalVelocity(new Vector2(-500, 0), Vector2.Zero, 18000), 0)],
             new Conditional([new Protect([a,b,c]), new Custom(a), new Custom(b), new Custom(c)], SendPickup()),
             new DropSpawner(1500));}),
 
         (new("BEEG", "", 0, 7000, [], 3, 2000),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 8000000, 100, true, new Color(1f, 0.8f, 0.5f)) { Temperature = 5 };
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 8000000, 100, true, new Color(1f, 0.8f, 0.5f)) { Temperature = 5 };
             return new([
             p.AddComponent(new Atmosphere(p, 10, 8000000) { IsSun = true }),
             new Colliders(SolarStation),
-            new WaveSpawner(T3, 1, false),], 
+            new WaveSpawner(T3, 1, false),],
             new Conditional([new WaveGoal(10)], SendPickup()),
             new GliderSpawner(new Vector2(-1000, -7000)), Sound.None);}),
 
         (new("Last Stand", "Survive", 2000, 2000, [], 3, 4, 3, true),
-        delegate(){var p = new Planet(Vector2.Zero, Vector2.Zero, 20000, 9, true, Color.OrangeRed);  return new Mission([
+        () => {var p = new Planet(Vector2.Zero, Vector2.Zero, 20000, 9, true, Color.OrangeRed);  return new Mission([
             p.AddComponent(new Ring(p) { Offset = 1.5f, Mass = 20000 }),
             new Planet(new Vector2(1200, 0), Planet.GetOrbitalVelocity(new Vector2(1200, 0), Vector2.Zero, 20000), 750, 2f, false, Color.Red),
             new Tip("You can now construct the makeshift mothership in the construct menu.\n Requires 3 scrap.", new Vector2(0, -10 * 50)),
-            new WaveSpawner(All, 0.25f, true)], 
+            new WaveSpawner(All, 0.25f, true)],
             new Conditional([new WaveGoal(1000)], SendPickup()),
             new DropSpawner(1500)); }),
 
         //Enemy planet test
         (new("Enemy Planet Test", "", 200, 2000, [], 3, 2000, 0),
-        delegate(){
+        () => {
             var p = new Planet(Vector2.Zero, Vector2.Zero, 10000, 8, true, Color.Red);
             var l = new Entity(new Vector2(0, 1000), Vector2.Zero, 0, 0);
             var k = ItemFactory.NewScrap(new Vector2(0, -1000), Vector2.Zero, 0);
@@ -305,8 +302,7 @@ public class Mission
             p.AddComponent(new Health(p, 1000))
             .AddComponent(new Friendly(p) { Team = Team.Hostile })
             .AddComponent(new Stealth(p) { SensingAbility = 1, StealthAbility = 0 })
-            .AddComponent(new Collide(p, delegate(int damage, bool _ignoreImmunity)
-            {
+            .AddComponent(new Collide(p, (damage, _) => {
                 if (damage > 0)
                 {
                    SoundManager.PlaySound(Assets.Get(Sound.ShieldHit), p.Position);
@@ -351,13 +347,13 @@ public class Mission
         objective = _objective;
         music = _music;
     }
-    private Sound music;
+    private readonly Sound music;
     private Conditional objective;
-    private IPlayerSpawner spawner;
+    private readonly IPlayerSpawner spawner;
     private bool isUpdating = false;
     private List<IMissionComponent> components = [];
-    private List<IMissionComponent> addedComponents = [];
-    private List<IObstacle> obstacles = [];
+    private readonly List<IMissionComponent> addedComponents = [];
+    private readonly List<IObstacle> obstacles = [];
     public void Add(IMissionComponent component)
     {
         if (!isUpdating)
@@ -479,7 +475,7 @@ public class Mission
                 abortEffect -= Engine.DeltaSeconds;
             }
         }
-        components = [.. components.Where(x => x as Entity == null || !(x as Entity).isExpired)];
+        components = [.. components.Where(x => x is not Entity || !(x as Entity).isExpired)];
         Entities = [.. Entities.Where(x => !x.isExpired)];
         projectiles = [.. projectiles.Where(x => !x.isExpired)];
         enemies = [.. enemies.Where(x => !x.isExpired)];
@@ -533,7 +529,7 @@ public class Mission
         return returnEnemy;
         bool IsEligible(Entity targetEnemy)
         {
-            if(targetEnemy == null || targetEnemy.IsFriendly(entity))
+            if(targetEnemy?.IsFriendly(entity) is not false)
             {
                 return false;
             }
@@ -583,7 +579,7 @@ public class Mission
         float dist = _maxLength;
         Entity nearestEnemy = null;
         var collider = Util.IsColliding(_pos, dir * dist, 1, false, out float maxDist);
-        maxDist += 1; //Makes hitting planets possible
+        maxDist++; //Makes hitting planets possible
         foreach (var entity in Entities)
         {
             if(_getProjectiles || entity.HasComponent<Health>() || entity is Player)
@@ -600,7 +596,7 @@ public class Mission
             list.Add(nearestEnemy);
         }
         _end = _pos + dir * maxDist;
-        if (collider as Entity != null)
+        if (collider is Entity)
         {
             if(_getAll || list.Count == 0)
             {
@@ -610,13 +606,13 @@ public class Mission
         return list;
         void CalculateIntersection(Entity _entity)
         {
-            if (_whitelist != null && !_whitelist.Contains(_entity.Team))
+            if (_whitelist?.Contains(_entity.Team) is false)
             {
                 return;
             }
             Vector2 relativePos = _entity.Position - _pos;
             float closestLength = relativePos.X * dir.X + relativePos.Y * dir.Y;
-            float closestDistance = Vector2.Distance(dir * closestLength + _pos, _entity.Position);            
+            float closestDistance = Vector2.Distance(dir * closestLength + _pos, _entity.Position);
             if (closestLength > 0 && closestDistance < _entity.ColliderRadius)
             {
                 float discriminant = MathF.Sqrt(_entity.ColliderRadius * _entity.ColliderRadius - closestDistance * closestDistance);
@@ -791,10 +787,10 @@ public class MissionData(string _name, string _description, float _distance, flo
     public bool IsRelaunchable => _isRelaunchable;
     public float EdgeRadius => _radius; //In game max distance
 }
-public interface ICondition 
-{ 
+public interface ICondition
+{
     public bool IsComplete();
-    public virtual void Initialize() { } 
+    public virtual void Initialize() { }
 }
 public class Kill(Entity[] _entity) : ICondition
 {
@@ -803,7 +799,7 @@ public class Kill(Entity[] _entity) : ICondition
         bool isComplete = true;
         foreach(var entity in _entity)
         {
-            isComplete &= entity.isExpired;   
+            isComplete &= entity.isExpired;
         }
         return isComplete;
     }
@@ -815,7 +811,7 @@ public class Protect(Entity[] _entity) : ICondition
         bool isComplete = true;
         foreach(var entity in _entity)
         {
-            isComplete &= !entity.isExpired;   
+            isComplete &= !entity.isExpired;
         }
         if(!isComplete)
         {
@@ -841,7 +837,7 @@ public class Custom(Entity _entity) : ICondition
 }
 public class WaveGoal(int _targetWave) : ICondition
 {
-    public bool IsComplete() 
+    public bool IsComplete()
     {
         return Engine.SaveGame.CurrentMission.Wave > _targetWave;
     }
@@ -849,7 +845,7 @@ public class WaveGoal(int _targetWave) : ICondition
 public class DialogueCondition(Dialogue[] _dialogues) : ICondition
 {
     private bool isComplete = false;
-    public void Initialize() 
+    public void Initialize()
     {
         foreach(var dialogue in _dialogues)
         {

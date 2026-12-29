@@ -1,5 +1,4 @@
-﻿using Microsoft.Xna.Framework;
-using OrbitCommander.Entities;
+﻿using OrbitCommander.Entities;
 using UILib.Content;
 using OrbitCommander.Core;
 

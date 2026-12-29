@@ -1,16 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using OrbitCommander.Components;
 using OrbitCommander.Core;
 using OrbitCommander.Particles;
 using UILib.Content;
-using System.Diagnostics;
 
 namespace OrbitCommander.Entities;
 
@@ -20,13 +17,13 @@ public abstract class Module : Pickup, IData
     public bool isFailed = false;
     public Modules Type { get; }
     Color IData.Color => isFailed ? Color.Red : Color.Cyan;
-    private Decal healthDecal;
-    private Decal description;
+    private readonly Decal healthDecal;
+    private readonly Decal description;
     public float Cooldown { get; protected set; } = 0;
-    private Health health;
+    private readonly Health health;
     public override int Health { get => base.Health; set { base.Health = value; UpdateHealth(); } }
 
-    public Module(Modules _type, Sprites _sprite, string _name, string _description, int _id, int _health, Color _textColor, Vector2 _position = default, Vector2 _velocity = default, float _angularVelocity = 0)
+    protected Module(Modules _type, Sprites _sprite, string _name, string _description, int _id, int _health, Color _textColor, Vector2 _position = default, Vector2 _velocity = default, float _angularVelocity = 0)
         : base(_sprite, _position, _velocity, _angularVelocity, _name, _textColor, _id, _health)
     {
         Type = _type;
@@ -85,7 +82,7 @@ public abstract class Module : Pickup, IData
         return $"{{{Type},{SerializeAttributes()},{isFailed}}}";
     }
 }
-public abstract class Weapon(Modules _type, Sprites _sprite, string _name, string _description, int _id, int _health, Color _textColor, Vector2 _position = default, Vector2 _velocity = default, float _angularVelocity = 0) 
+public abstract class Weapon(Modules _type, Sprites _sprite, string _name, string _description, int _id, int _health, Color _textColor, Vector2 _position = default, Vector2 _velocity = default, float _angularVelocity = 0)
 : Module(_type, _sprite, _name, _description, _id, _health, _textColor, _position, _velocity, _angularVelocity)
 {
     public abstract float Speed { get; }
@@ -93,10 +90,10 @@ public abstract class Weapon(Modules _type, Sprites _sprite, string _name, strin
 }
 public class ReloadSystem(int _magazineSize, float _reloadSpeed, Action _reloadCallback = null)
 {
-    private int magazineSize = _magazineSize;
+    private readonly int magazineSize = _magazineSize;
     float reloadCD = 0;
     public int Rounds { get; private set; } = _magazineSize;
-    public void Update(Module _module, float _fuseRatio)
+    public void Update(Module __, float _fuseRatio)
     {
         if (reloadCD > 0)
         {
@@ -135,7 +132,7 @@ public class ReloadSystem(int _magazineSize, float _reloadSpeed, Action _reloadC
 public class Hull() : Module(Modules.Hull, Sprites.Hull, "Hull", "Getting hit provides\ntemporary damage resistance.", (int)ModuleType.Hull, 20, Color.White)
 {
     private float resistanceTime = 0;
-    private float maxResistanceTime = 2;
+    private readonly float maxResistanceTime = 2;
     protected override (float, float, Color, Color) ModuleSlider => (resistanceTime, maxResistanceTime, Color.Orange, UI.UltraDark);
     public override int OnCollide(int _damage)
     {
@@ -159,7 +156,7 @@ public class Hull() : Module(Modules.Hull, Sprites.Hull, "Hull", "Getting hit pr
 }
 public class Reflective() : Module(Modules.Reflective, Sprites.Reflective, "Reflective", "Projectiles are periodically\nreflected towards enemies.", (int)ModuleType.Hull, 16, Color.White)
 {
-    private ParticleEmitter shieldEffect = new(Assets.Get(Sprites.Dot), Vector2.Zero, 10, Color.Violet) { particleAngularVelocity = 0.1f };
+    private readonly ParticleEmitter shieldEffect = new(Assets.Get(Sprites.Dot), Vector2.Zero, 10, Color.Violet) { particleAngularVelocity = 0.1f };
     private float maxTime = 1;
     protected override (float, float, Color, Color) ModuleSlider => (maxTime - Cooldown, maxTime, Color.Yellow, UI.UltraDark);
     public override void OnUpdate(float _fuseRatio)
@@ -178,7 +175,7 @@ public class Reflective() : Module(Modules.Reflective, Sprites.Reflective, "Refl
         {
             Cooldown = _damage;
             maxTime = _damage;
-            var entity = Util.Nearest(Player.Position, [.. Engine.SaveGame.CurrentMission.enemies.Where(x => !x.HasTag(Tags.IsMissile)).Where(x => !x.IsFriendly(Player))]);
+            var entity = Util.Nearest(Player.Position, [.. Engine.SaveGame.CurrentMission.enemies.Where(x => !x.HasTag(Tags.IsMissile) && !x.IsFriendly(Player))]);
             if(entity != null)
             {
                 var vel = Util.PredictEnemy(entity, Player, 6 + _damage / 2);
@@ -228,7 +225,7 @@ public class Turtle() : Module(Modules.Turtle, Sprites.Hull, "Turtle", "Provides
     float time = 0;
     int flipped = 1;
     float dr = 1.5f;
-    ParticleEmitter effect = new ParticleEmitter(Assets.Get(Sprites.Dot), Vector2.Zero, 10, Color.Orange) { sprayAngle = MathF.PI / 2 };
+    readonly ParticleEmitter effect = new(Assets.Get(Sprites.Dot), Vector2.Zero, 10, Color.Orange) { sprayAngle = MathF.PI / 2 };
     protected override (float, float, Color, Color) ModuleSlider => (1.5f - dr, 1, Color.Orange, UI.UltraDark);
     public override int OnCollide(int _damage)
     {
@@ -237,7 +234,7 @@ public class Turtle() : Module(Modules.Turtle, Sprites.Hull, "Turtle", "Provides
     }
     public override void OnUpdate(float _fuseRatio)
     {
-        var entity = Util.Nearest(Player.Position, [.. Engine.SaveGame.CurrentMission.enemies.Where(x => !x.HasTag(Tags.IsMissile)).Where(x => !x.IsFriendly(Player))]);
+        var entity = Util.Nearest(Player.Position, [.. Engine.SaveGame.CurrentMission.enemies.Where(x => !x.HasTag(Tags.IsMissile) && !x.IsFriendly(Player))]);
         if (entity == null)
         {
             dr = 1.5f;
@@ -329,7 +326,7 @@ public class StandardEngine() : Module(Modules.Engines, Sprites.Engines, "Engine
 {
     protected override (float, float, Color, Color) ModuleSlider => (engineTime, 1, Color.DarkCyan, UI.UltraDark);
     float engineTime = 0;
-    ParticleEmitter engineParticles = new(Assets.Get(Sprites.Circle), 0.15f, Vector2.Zero, 0, MathF.PI / 4, 2, 450f, Color.Cyan, EmitterType.EmissionOverTime)
+    readonly ParticleEmitter engineParticles = new(Assets.Get(Sprites.Circle), 0.15f, Vector2.Zero, 0, MathF.PI / 4, 2, 450f, Color.Cyan, EmitterType.EmissionOverTime)
     { particleFadeToColor = new Color(72, 61, 139, 0) };
     public override void OnEngine()
     {
@@ -406,7 +403,7 @@ public class WorkEngine() : Module(Modules.Work, Sprites.Work, "Work", "High tor
 {
     protected override (float, float, Color, Color) ModuleSlider => (engineTime, 1, Color.Orange, UI.UltraDark);
     float engineTime = 0;
-    ParticleEmitter engineParticles = new(Assets.Get(Sprites.Circle), 0.15f, Vector2.Zero, 0, MathF.PI / 4, 2, 450f, Color.Orange, EmitterType.EmissionOverTime)
+    readonly ParticleEmitter engineParticles = new(Assets.Get(Sprites.Circle), 0.15f, Vector2.Zero, 0, MathF.PI / 4, 2, 450f, Color.Orange, EmitterType.EmissionOverTime)
     { particleFadeToColor = new Color(1f, 0.1f, 0, 0) };
     public override void OnEngine()
     {
@@ -440,7 +437,7 @@ public class OrionEngine() : Module(Modules.Orion, Sprites.Orion, "Orion", "Uses
 {
     protected override (float, float, Color, Color) ModuleSlider => (Cooldown, maxCooldown, Color.Red, UI.UltraDark);
     private float explosionTime = 0;
-    private float maxCooldown = 0.33f;
+    private readonly float maxCooldown = 0.33f;
     public override void OnEngine()
     {
         if (Cooldown > 0)
@@ -475,7 +472,7 @@ public class OrionEngine() : Module(Modules.Orion, Sprites.Orion, "Orion", "Uses
 }
 public class Basic() : Weapon(Modules.Basic, Sprites.Guns, "Basic", "2x Crit for the last 3 shots.", (int)ModuleType.Guns, 20, Color.White)
 {
-    private ReloadSystem ammo = new ReloadSystem(18, 2);
+    private readonly ReloadSystem ammo = new(18, 2);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 9;
     public override bool CritCondition => ammo.Rounds < 4;
@@ -507,7 +504,7 @@ public class Basic() : Weapon(Modules.Basic, Sprites.Guns, "Basic", "2x Crit for
 }
 public class Antimaterial() : Weapon(Modules.Antimaterial, Sprites.SniperModule, "Antimaterial Rifle", "2x Crit on next shot\nwhen hitting a distant enemy.", (int)ModuleType.Guns, 20, Color.CornflowerBlue)
 {
-    ReloadSystem ammo = new ReloadSystem(4, 2f);
+    readonly ReloadSystem ammo = new(4, 2f);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 20;
     bool nextShotCrit = false;
@@ -549,15 +546,15 @@ public class Antimaterial() : Weapon(Modules.Antimaterial, Sprites.SniperModule,
 }
 public class Railgun() : Weapon(Modules.Railgun, Sprites.Crossbow, "Railgun", "Additional 0.5x Crit to penetrated\nenemies for every enemy hit.", (int)ModuleType.Guns, 15, Color.Yellow)
 {
-    ReloadSystem ammo = new ReloadSystem(1, 1.5f);
+    readonly ReloadSystem ammo = new(1, 1.5f);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => float.MaxValue;
-    public override bool CritCondition 
-    { 
-        get 
+    public override bool CritCondition
+    {
+        get
         {
             return Engine.SaveGame.CurrentMission.Hitscan(Player.Position, Player.FireDirection, 3000, true, out Vector2 _, null).Count > 1;
-        } 
+        }
     }
     public override void OnShoot()
     {
@@ -597,7 +594,7 @@ public class Railgun() : Weapon(Modules.Railgun, Sprites.Crossbow, "Railgun", "A
 }
 public class Spiral() : Weapon(Modules.Spiral, Sprites.Spiral, "Spiral", "1.25x Crit after using an ability for a time\nequal to one third the ability cooldown duration.", (int)ModuleType.Guns, 20, Color.White)
 {
-    ReloadSystem ammo = new ReloadSystem(10, 2);
+    readonly ReloadSystem ammo = new(10, 2);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 12;
     private float critCD = 0;
@@ -642,7 +639,7 @@ public class Spiral() : Weapon(Modules.Spiral, Sprites.Spiral, "Spiral", "1.25x 
 }
 public class Shotgun() : Weapon(Modules.Shotgun, Sprites.Guns, "Shotgun", "2x Crit when getting hit for a time equal\nto one half the taken damage seconds.", (int)ModuleType.Guns, 20, Color.CornflowerBlue)
 {
-    ReloadSystem ammo = new ReloadSystem(20, 3);
+    readonly ReloadSystem ammo = new(20, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     float fireCD = 0;
     public override float Speed => 10;
@@ -691,7 +688,7 @@ public class Shotgun() : Weapon(Modules.Shotgun, Sprites.Guns, "Shotgun", "2x Cr
 }
 public class Missile() : Weapon(Modules.Missile, Sprites.MissileModule, "Missile Launcher", "2x Crit on next shot when\nhitting 3 or more enemies within 0.05 seconds.", (int)ModuleType.Guns, 18, Color.CornflowerBlue)
 {
-    private ReloadSystem ammo = new ReloadSystem(8, 2f);
+    private readonly ReloadSystem ammo = new(8, 2f);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     private List<(float timer, Entity entity)> hitEntities = [];
     bool nextCrit = false;
@@ -747,7 +744,7 @@ public class Missile() : Weapon(Modules.Missile, Sprites.MissileModule, "Missile
 }
 public class LMG() : Weapon(Modules.LMG, Sprites.Guns, "Chain Gun", "1.5x Crit after continually hitting enemies.", (int)ModuleType.Guns, 20, Color.CornflowerBlue)
 {
-    private ReloadSystem ammo = new ReloadSystem(80, 4);
+    private readonly ReloadSystem ammo = new(80, 4);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     private float critCD = 0;
     public override float Speed => 12;
@@ -828,8 +825,7 @@ public class Crossbow() : Weapon(Modules.Crossbow, Sprites.Crossbow, "Crossbow",
 }
 public class Flamethrower() : Weapon(Modules.Flamethrower, Sprites.Flamethrower, "Flamethrower", "3x Crit when dangerously hot.", (int)ModuleType.Guns, 18, Color.Orange)
 {
-    ReloadSystem ammo = new ReloadSystem(60, 1, delegate ()
-    { ParticleManager.Add(new Particle(Assets.Get(Sprites.Cog), 60, Engine.SaveGame.Player.Position, Engine.SaveGame.Player.Velocity + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()), 0, Util.OneToNegOne() / 2, Color.Green, Color.Transparent) { experienceGravity = true }); });
+    readonly ReloadSystem ammo = new(60, 1, () => ParticleManager.Add(new Particle(Assets.Get(Sprites.Cog), 60, Engine.SaveGame.Player.Position, Engine.SaveGame.Player.Velocity + new Vector2(Util.OneToNegOne(), Util.OneToNegOne()), 0, Util.OneToNegOne() / 2, Color.Green, Color.Transparent) { experienceGravity = true }));
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 5;
     public override bool CritCondition => Player.Temperature > 1;
@@ -858,7 +854,7 @@ public class Flamethrower() : Weapon(Modules.Flamethrower, Sprites.Flamethrower,
 }
 public class Fireball() : Weapon(Modules.Fireball, Sprites.Fireball, "Fireball", "3x Crit when dangerously hot.", (int)ModuleType.Guns, 18, Color.Orange)
 {
-    ReloadSystem ammo = new ReloadSystem(3, 2);
+    readonly ReloadSystem ammo = new(3, 2);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 8;
     public override bool CritCondition => Player.Temperature > 1;
@@ -886,7 +882,7 @@ public class Fireball() : Weapon(Modules.Fireball, Sprites.Fireball, "Fireball",
 }
 public class GrenadeLauncher() : Weapon(Modules.GrenadeLauncher, Sprites.Crossbow, "Grenade Launcher", "1.66x Crit for 30 seconds\nafter creating a construct.", (int)ModuleType.Guns, 20, Color.White)
 {
-    ReloadSystem ammo = new ReloadSystem(8, 3);
+    readonly ReloadSystem ammo = new(8, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     private float critCD = 0;
     public override float Speed => 8;
@@ -925,7 +921,7 @@ public class GrenadeLauncher() : Weapon(Modules.GrenadeLauncher, Sprites.Crossbo
 }
 public class SpewerModule() : Weapon(Modules.Spewer, Sprites.Crossbow, "Spewer", "2x Crit when firing slower\nthan once every 2 seconds.", (int)ModuleType.Guns, 15, Color.White)
 {
-    ReloadSystem ammo = new ReloadSystem(3, 5);
+    readonly ReloadSystem ammo = new(3, 5);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     private float fireCD = 0;
     public override float Speed => 4;
@@ -964,9 +960,9 @@ public class PrismArray() : Weapon(Modules.PrismArray, Sprites.PrismArray, "Pris
 {
     float time = 0;
     private float isFiring = 0;
-    private SoundEffectInstance beam = Assets.Get(Sound.FireLaser).CreateInstance();
+    private readonly SoundEffectInstance beam = Assets.Get(Sound.FireLaser).CreateInstance();
     private SoundEffectInstance beamBlend;
-    private float duration = (float)Assets.Get(Sound.FireLaser).Duration.TotalSeconds;
+    private readonly float duration = (float)Assets.Get(Sound.FireLaser).Duration.TotalSeconds;
     private float timeLeft = 0;
     public override float Speed => float.MaxValue;
     public override bool CritCondition => Player.Health <= 20;
@@ -1027,9 +1023,9 @@ public class PrismArray() : Weapon(Modules.PrismArray, Sprites.PrismArray, "Pris
                 beamBlend.Volume = (1 - lerp) * isFiring;
                 beamBlend.Play();
             }
-            else if (beamBlend != null)
+            else
             {
-                beamBlend.Dispose();
+                beamBlend?.Dispose();
                 beamBlend = null;
             }
             beam.Volume = lerp * isFiring;
@@ -1048,7 +1044,7 @@ public class PrismArray() : Weapon(Modules.PrismArray, Sprites.PrismArray, "Pris
 }
 public class MatrixLauncher() : Weapon(Modules.MatrixLauncher, Sprites.Crossbow, "Matrix Launcher", "2x Crit when below 20 HP.", (int)ModuleType.Guns, 15, Color.Cyan)
 {
-    ReloadSystem ammo = new ReloadSystem(3, 2);
+    readonly ReloadSystem ammo = new(3, 2);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 12;
     public override bool CritCondition => Player.Health <= 20;
@@ -1079,7 +1075,7 @@ public class MatrixLauncher() : Weapon(Modules.MatrixLauncher, Sprites.Crossbow,
 }
 public class Torch() : Weapon(Modules.Torch, Sprites.Torch, "Torch", "2.5x Crit when hitting enemies\nwho are dangerously hot.", (int)ModuleType.Guns, 15, Color.Yellow)
 {
-    ReloadSystem ammo = new ReloadSystem(8, 1);
+    readonly ReloadSystem ammo = new(8, 1);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     int count = 0;
     float betweenShots = 0;
@@ -1144,16 +1140,16 @@ public class Torch() : Weapon(Modules.Torch, Sprites.Torch, "Torch", "2.5x Crit 
 }
 public class SplitterModule() : Weapon(Modules.SplitterModule, Sprites.Torch, "Splitter", "1.5x Crit when nearby a planet.", (int)ModuleType.Guns, 20, Color.White)
 {
-    ReloadSystem ammo = new ReloadSystem(6, 3);
+    readonly ReloadSystem ammo = new(6, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 8;
-    public override bool CritCondition 
-    { 
-        get 
+    public override bool CritCondition
+    {
+        get
         {
             var nearestPlanet = Util.Nearest(Player.Position, [.. Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet)]);
             return Vector2.Distance(Player.Position, nearestPlanet.Position) < nearestPlanet.ColliderRadius * 1.2f;
-        } 
+        }
     }
     public override void OnShoot()
     {
@@ -1166,7 +1162,7 @@ public class SplitterModule() : Weapon(Modules.SplitterModule, Sprites.Torch, "S
             List<Func<Vector2, Vector2, float, Entity>> missiles = [];
             for (int i = 0; i < 3; i++)
             {
-                missiles.Add(delegate(Vector2 _position, Vector2 _velocity, float _angle) { return NewMissile(_position, _velocity, _angle, Team, 1); });
+                missiles.Add((_position, _velocity, _angle) => NewMissile(_position, _velocity, _angle, Team, 1));
             }
             Player.Shoot(NewSplitter(Player.Position + Player.FireDirection * 6, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 8, missiles, 0.5f), 1.5f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
@@ -1187,7 +1183,7 @@ public class SplitterModule() : Weapon(Modules.SplitterModule, Sprites.Torch, "S
 }
 public class Fractal() : Weapon(Modules.Fractal, Sprites.Torch, "Fractal", "1.5x Crit when the player is moving\nfaster than 20 units per second. Bonus crit when hitting near the base of the fractal.", (int)ModuleType.Guns, 20, Color.White)
 {
-    ReloadSystem ammo = new ReloadSystem(10, 3);
+    readonly ReloadSystem ammo = new(10, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 6;
     public override bool CritCondition => Player.Velocity.Length() > 20;
@@ -1205,9 +1201,9 @@ public class Fractal() : Weapon(Modules.Fractal, Sprites.Torch, "Fractal", "1.5x
                 List<Func<Vector2, Vector2, float, Entity>> finalBullets = [];
                 for (int j = 0; j < 8; j++)
                 {
-                    finalBullets.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { return Player.Modify(NewPulseShot(_position, _velocity, _angle, 0, Team, 3, false, 1), 1.5f, CritCondition); });
+                    finalBullets.Add((_position, _velocity, _angle) => Player.Modify(NewPulseShot(_position, _velocity, _angle, 0, Team, 3, false, 1), 1.5f, CritCondition));
                 }
-                splitters.Add(delegate (Vector2 _position, Vector2 _velocity, float _angle) { var p2 = Player.Modify(NewSplitter(_position, _velocity, _angle, Team, 5, finalBullets, 0.2f, 1), 1.75f, CritCondition); p2.Texture = Assets.Get(Sprites.Glow); return p2; });
+                splitters.Add((_position, _velocity, _angle) => { var p2 = Player.Modify(NewSplitter(_position, _velocity, _angle, Team, 5, finalBullets, 0.2f, 1), 1.75f, CritCondition); p2.Texture = Assets.Get(Sprites.Glow); return p2; });
             }
             var p1 = NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 8, splitters, 0.2f);
             p1.Texture = Assets.Get(Sprites.Glow);
@@ -1230,7 +1226,7 @@ public class Fractal() : Weapon(Modules.Fractal, Sprites.Torch, "Fractal", "1.5x
 }
 public class CrackShot : Weapon
 {
-    ReloadSystem ammo;
+    readonly ReloadSystem ammo;
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 8;
     public override bool CritCondition => critCD > 0;
@@ -1247,7 +1243,7 @@ public class CrackShot : Weapon
         }
         if (ammo.Fire())
         {
-            Player.Shoot(NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 5, [delegate (Vector2 _position, Vector2 _velocity, float _angle) { return Player.Modify(NewAssassinShot(_position, _velocity, _angle, 0, Team, 3, 0), 1.25f, CritCondition); }], 0.2f, 0, true), 1.25f, CritCondition);
+            Player.Shoot(NewSplitter(Player.Position, Player.IdealSpeedWithVelocity(Speed), Util.ToAngle(Player.FireDirection), Team, 5, [((_position, _velocity, _angle) => Player.Modify(NewAssassinShot(_position, _velocity, _angle, 0, Team, 3, 0), 1.25f, CritCondition))], 0.2f, 0, true), 1.25f, CritCondition);
             SoundManager.PlaySound(Assets.Get(Sound.PulseFire), Player.Position);
             Engine.ShakeScreen(0.3f);
             Player.Velocity -= Player.FireDirection / 2;
@@ -1274,7 +1270,7 @@ public class CrackShot : Weapon
 }
 public class MicroRocketLauncher() : Weapon(Modules.MicroRocketLauncher, Sprites.MicroLauncher, "Micro Rocket Launcher", "1.7x Crit when hitting 4 or more unique\nenemies within 5 seconds.", (int)ModuleType.Guns, 18, Color.Yellow)
 {
-    ReloadSystem ammo = new ReloadSystem(30, 4);
+    readonly ReloadSystem ammo = new(30, 4);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     float offset = 2;
     private List<(float timer, Entity entity)> hitEntities = [];
@@ -1326,7 +1322,7 @@ public class MicroRocketLauncher() : Weapon(Modules.MicroRocketLauncher, Sprites
 }
 public class AdaptiveShotgun() : Weapon(Modules.AdaptiveShotgun, Sprites.Torch, "Adaptive Shotgun", "1.5x Crit on the second shot.", (int)ModuleType.Guns, 18, Color.Yellow)
 {
-    ReloadSystem ammo = new ReloadSystem(2, 3);
+    readonly ReloadSystem ammo = new(2, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     public override float Speed => 18;
     public override bool CritCondition => ammo.Rounds == 1;
@@ -1368,7 +1364,7 @@ public class AdaptiveShotgun() : Weapon(Modules.AdaptiveShotgun, Sprites.Torch, 
 }
 public class GuidedRound() : Weapon(Modules.GuidedRound, Sprites.Torch, "Guided Round", "1.5x Crit when releasing 3 rounds at once.", (int)ModuleType.Guns, 20, Color.White)
 {
-    private ReloadSystem ammo = new ReloadSystem(3, 3);
+    private readonly ReloadSystem ammo = new(3, 3);
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();
     private List<Entity> rounds = [];
     public override float Speed => 9;
@@ -1464,18 +1460,18 @@ public class SummonShield() : Module(Modules.SummonShield, Sprites.SummonShield,
     }
     public override void OnUpdate(float _fuseRatio)
     {
-        if (shield1 != null && shield1.isExpired)
+        if (shield1?.isExpired is true)
         {
             shield1 = null;
         }
-        if (shield2 != null && shield2.isExpired)
+        if (shield2?.isExpired is true)
         {
             shield2 = null;
         }
         base.OnUpdate(_fuseRatio);
     }
 }
-public class SummonGrapplingHook() : Module(Modules.GrapplingHook, Sprites.GrapplingHook, "Grapple Core", $"Launches a hook which can\nlatch on to anything.\nAttach the other end to objects using RMB", (int)ModuleType.Core, 20, Color.White)
+public class SummonGrapplingHook() : Module(Modules.GrapplingHook, Sprites.GrapplingHook, "Grapple Core", "Launches a hook which can\nlatch on to anything.\nAttach the other end to objects using RMB", (int)ModuleType.Core, 20, Color.White)
 {
     const float MaxCooldown = 5;
     GrapplingHook hook;
@@ -1523,7 +1519,7 @@ public class SummonGrapplingHook() : Module(Modules.GrapplingHook, Sprites.Grapp
     }
     public override void OnUpdate(float _fuseRatio)
     {
-        if (hook != null && hook.isExpired)
+        if (hook?.isExpired is true)
         {
             hook = null;
             p = null;
@@ -1647,7 +1643,7 @@ public class Assault() : Module(Modules.Assault, Sprites.Assault, "Assault", "Sh
 }
 public class Decoy() : Module(Modules.Decoy, Sprites.Decoy, "Decoy", "Creates a false player for enemies to\nattack, boosts stealth.", (int)ModuleType.Core, 20, Color.White)
 {
-    float MaxCooldown = 15;
+    readonly float MaxCooldown = 15;
     protected override (float, float, Color, Color) ModuleSlider => (MaxCooldown - Cooldown, MaxCooldown, Color.DarkCyan, UI.UltraDark);
     public override void OnAbility()
     {
@@ -1677,7 +1673,7 @@ public class Expose() : Module(Modules.Expose, Sprites.Expose, "Exposure", "Crea
     {
         if (Cooldown > 0)
         {
-            if (aura != null && !aura.isExpired)
+            if (aura?.isExpired is false)
             {
                 aura.isExpired = true;
                 Cooldown -= aura.TimeLeft;
@@ -1688,7 +1684,7 @@ public class Expose() : Module(Modules.Expose, Sprites.Expose, "Exposure", "Crea
         if (Input.ModifyAbility.IsDown)
         {
             Player.Shoot(aura = new FlameBolt(Engine.Camera.Position + Engine.Cursor.CursorPosition - Engine.BackBuffer / 2, Vector2.Zero, Team, 0, new ParticleEmitter(Assets.Get(Sprites.Dot), Player.Position, 0, Color.Orange * 0.75f) { speedOfEmission = 0.5f }, 10, 2, 20), 1, false);
-            isFire = true;        
+            isFire = true;
         }
         else
         {
@@ -1777,9 +1773,9 @@ public class EmptyModule() : Module(Modules.EmptyModule, Sprites.None, "Structur
 public class EmergencyEngine() : Module(Modules.EmergencyEngine, Sprites.None, "Emergency Thrusters", "Emergency thrusters lacking fly by wire control.\nInstall modules or upgrade with scrap.", (int)ModuleType.Engines, 10, Color.Gray)
 {
     float engineTime = 0;
-    ParticleEmitter engineParticles1 = new(Assets.Get(Sprites.Dot), 0.15f, Vector2.Zero, 0, 0, 1, 20f, Color.Red, EmitterType.EmissionOverTime)
+    readonly ParticleEmitter engineParticles1 = new(Assets.Get(Sprites.Dot), 0.15f, Vector2.Zero, 0, 0, 1, 20f, Color.Red, EmitterType.EmissionOverTime)
     { particleFadeToColor = new Color(72, 61, 139, 0) };
-    ParticleEmitter engineParticles2 = new(Assets.Get(Sprites.Dot), 0.15f, Vector2.Zero, 0, 0, 1, 20f, Color.Red, EmitterType.EmissionOverTime)
+    readonly ParticleEmitter engineParticles2 = new(Assets.Get(Sprites.Dot), 0.15f, Vector2.Zero, 0, 0, 1, 20f, Color.Red, EmitterType.EmissionOverTime)
     { particleFadeToColor = new Color(72, 61, 139, 0) };
     protected override (float, float, Color, Color) ModuleSlider => (engineTime, 1, Color.Red, UI.UltraDark);
     public override void OnEngine()
@@ -1821,7 +1817,6 @@ public class EmergencyEngine() : Module(Modules.EmergencyEngine, Sprites.None, "
                 engineParticles1.sprayAngle = Player.Angle - MathF.PI / 2;
                 engineParticles2.sprayAngle = Player.Angle + MathF.PI / 2;
             }
-        
         }
         engineParticles1.Update();
         engineParticles2.Update();
@@ -1837,7 +1832,7 @@ public class EmergencyEngine() : Module(Modules.EmergencyEngine, Sprites.None, "
 }
 public class PointDefense() : Weapon(Modules.PointDefense, Sprites.None, "Point Defense", "A light rotary cannon designed for emergencies.\nInstall modules or upgrade with scrap.", (int)ModuleType.Engines, 10, Color.Gray)
 {
-    ReloadSystem ammo = new ReloadSystem(50, 3f);
+    readonly ReloadSystem ammo = new(50, 3f);
     public override float Speed => 10;
     public override bool CritCondition => false;
     protected override (float, float, Color, Color) ModuleSlider => ammo.Slider();

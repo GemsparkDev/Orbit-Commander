@@ -13,7 +13,7 @@ public class DialogueManager
     }
     public void Update()
     {
-        if (dialogues.Count <= 0)
+        if (dialogues.Count == 0)
         {
             return;
         }
@@ -25,7 +25,7 @@ public class DialogueManager
     }
     public void Draw(SpriteBatch _spriteBatch)
     {
-        if (dialogues.Count <= 0)
+        if (dialogues.Count == 0)
         {
             return;
         }

@@ -11,7 +11,7 @@ public static class SoundManager
     private static List<SoundEffectInstance> sounds = [];
     private static List<SoundEffectInstance> loopedSounds = [];
     private static List<SoundEffectInstance> loopsToStop = [];
-    private static Random random = new();
+    private static readonly Random random = new();
     private static Player Player => Engine.SaveGame.Player;
     private static SoundEffectInstance currentTrack;
     private static SoundEffectInstance prevTrack;
@@ -106,9 +106,9 @@ public static class SoundManager
     public static void Update()
     {
         //Clears out completed sounds
-        sounds = [.. sounds.Where(sound => !(sound.State == SoundState.Stopped))];
-        loopedSounds = [.. loopedSounds.Where(sound => !(sound.State == SoundState.Stopped))];
-        loopsToStop = [.. loopsToStop.Where(sound => !(sound.State == SoundState.Stopped))];
+        sounds = [.. sounds.Where(sound => sound.State != SoundState.Stopped)];
+        loopedSounds = [.. loopedSounds.Where(sound => sound.State != SoundState.Stopped)];
+        loopsToStop = [.. loopsToStop.Where(sound => sound.State != SoundState.Stopped)];
         foreach (var sound in loopsToStop)
         {
             sound.Pause();
@@ -136,11 +136,8 @@ public static class SoundManager
         else if (soundTimer != -1)
         {
             soundTimer = -1;
-            if (prevTrack != null)
-            {
-                prevTrack.Stop();
-                prevTrack = null;
-            }
+            prevTrack?.Stop();
+            prevTrack = null;
         }
     }
     public static void ChangeTrack(SoundEffect _track)

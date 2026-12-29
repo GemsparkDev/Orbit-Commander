@@ -70,7 +70,7 @@ public class Statuses(Entity _entity) : IComponent
         foreach (var effect in effects)
         {
             _spriteBatch.Draw(Assets.Get(effect.Icon), _parent.Position + new Vector2(maxOffset * 20, 20), null, Color.White, 0, Assets.DimsOf(effect.Icon) / 2, 1, 0, 0);
-            maxOffset -= 1;
+            maxOffset--;
         }
     }
 }

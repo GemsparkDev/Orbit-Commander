@@ -8,10 +8,8 @@ using OrbitCommander.Particles;
 using OrbitCommander.Story;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UILib.Content;
-using System.Diagnostics;
 
 namespace OrbitCommander.Core;
 public static class Util
@@ -237,21 +235,19 @@ public static class Util
             actors.Add(new TextActor(new Vector2(60, 20 * 3 * i) - screen, text[i]) { TextSize = 1.5f * UIManager.UIScale });
         }
         actors.Add(t5);
-        float ts = 0.2f;
+        const float ts = 0.2f;
         float trueTime = 0;
         SoundEffectInstance computerSounds = null;
         //Ensure planets still orbit and render
         List<IEvent> events =
         [
-            new TriggerEvent(0, delegate(float time)
-            {
+            new TriggerEvent(0, _ => {
                 for(ModuleType i = 0; i < (ModuleType)5; i++)
                 {
                     Engine.SaveGame.Player.modules[i].isFailed = true;
                 }
             }),
-            new EndlessEvent(delegate(float time)
-            {
+            new EndlessEvent(_ => {
                 trueTime += Engine.DeltaSeconds;
                 if(trueTime / 28 - Math.Truncate(trueTime / 28) <= Engine.DeltaSeconds / 28 + float.Epsilon)
                 {
@@ -259,18 +255,15 @@ public static class Util
                     computerSounds.Play();
                 }
             }),
-            new Event(0, ts * 3, delegate (float time)
-            {
+            new Event(0, ts * 3, time => {
                 var a = actors[(int)(time/ts)] as TextActor;
                 a.Index = a.Text.Length;
             }),
-            new Event(ts*3, 8f + Engine.DeltaSeconds, delegate (float time)
-            {
+            new Event(ts*3, 8f + Engine.DeltaSeconds, time => {
                 var a = actors[(int)(time/2) + 2] as TextActor;
                 a.Index = a.Text.Length;
             }),
-            new Event(8 + ts * 4, Engine.DeltaSeconds, delegate(float time)
-            {
+            new Event(8 + ts * 4, Engine.DeltaSeconds, _ => {
                 var a = actors[7] as TextActor;
                 a.Index = a.Text.Length;
                 scene.IsPaused = true;
@@ -289,8 +282,8 @@ public static class Util
                     floppy.Color = Color.White;
                 }
             }),
-            new Event(0, 8 + ts * 4 + Engine.DeltaSeconds, delegate(float time) //Render floppy overtop of inserter
-            {
+            new Event(0, 8 + ts * 4 + Engine.DeltaSeconds, _ =>
+            { //Render floppy overtop of inserter
                 Engine.Self.QueueShaderException(floppy);
                 var mousePos = Engine.Cursor.OldHandPosition;
                 if(Engine.Cursor.HandMode && Mouse.GetState().LeftButton == ButtonState.Pressed && Vector2.Distance(floppy.Position, Engine.Cursor.HandPosition) < 100 * UIManager.UIScale)
@@ -320,15 +313,13 @@ public static class Util
                 floppy.Position += floppyVel;
                 floppy.Angle += floppyAngVel * Engine.DeltaSeconds;
             }),
-            new Event(8 + ts * 4 + Engine.DeltaSeconds,2,delegate(float time)
-            {
+            new Event(8 + ts * 4 + Engine.DeltaSeconds,2,time => {
                 floppyFlat.Position = UI.TerminalMenu.Position + (new Vector2(107, 94.5f) * UIManager.UIScale - Assets.DimsOf(Sprites.Terminal) / 2) * UIManager.UIScale;
                 floppyFlat.Color = Color.White * ((2f - time)/2f);
                 Engine.Self.QueueShaderException(floppyFlat);
                 Engine.Self.QueueShaderException(ledGlow);
             }),
-            new Event(10 + ts * 5, ts * 10, delegate (float time)
-            {
+            new Event(10 + ts * 5, ts * 10, time => {
                 if(time/ts - Math.Truncate(time/ts) <= Engine.DeltaSeconds/ts && time > ts * 5)
                 {
                     PushTextUp();
@@ -336,23 +327,20 @@ public static class Util
                 var a = actors[(int)(time/ts) + 8] as TextActor;
                 a.Index = a.Text.Length;
             }),
-            new Event(10 + ts * 11, 6, delegate (float time)
-            {
+            new Event(10 + ts * 11, 6, time => {
                 if(time - Math.Truncate(time) <= Engine.DeltaSeconds && time > 0.5f)
                 {
                     t5.Index += 7;
                     SoundManager.PlayGlobalSound(Assets.Get(Sound.Beep));
                 }
             }),
-            new TriggerEvent(16 + ts * 12, delegate(float time)
-            {
+            new TriggerEvent(16 + ts * 12, _ => {
                 scene.IsPaused = true;
                 PushTextUp();
                 var a = actors[18] as TextActor;
                 a.Index = a.Text.Length;
             }),
-            new Event(16 + ts * 12, Engine.DeltaSeconds, delegate(float time)
-            {
+            new Event(16 + ts * 12, Engine.DeltaSeconds, _ => {
                 bool notReady = UI.RestartSwitch.Intervals[0] < 0.95f;
                 foreach(var module in Engine.SaveGame.Player.modules)
                 {
@@ -367,17 +355,12 @@ public static class Util
                     }
                 }
             }),
-            new Event(16 + ts * 12, Engine.DeltaSeconds, delegate(float time)
-            {
-                Engine.SaveGame.Player.Update();
-            }),
-            new Event(16 + ts * 12 + Engine.DeltaSeconds, 2f, delegate (float time)
-            {
+            new Event(16 + ts * 12, Engine.DeltaSeconds, _ => Engine.SaveGame.Player.Update()),
+            new Event(16 + ts * 12 + Engine.DeltaSeconds, 2f, time => {
                 var a = actors[(int)(time*9) + 19] as TextActor;
                 a.Index = a.Text.Length;
             }),
-            new TriggerEvent(21 + ts * 12 + Engine.DeltaSeconds, delegate(float time)
-            {
+            new TriggerEvent(21 + ts * 12 + Engine.DeltaSeconds, _ => {
                 foreach(var module in Engine.SaveGame.Player.modules)
                 {
                     module.Value.isFailed = false;
@@ -387,8 +370,7 @@ public static class Util
                 Events.AcknowledgeMessage(Message.ToggleTerminal);
             })
         ];
-        scene = new Cutscene(events, actors, new PlayingGame());
-        return scene;
+        return scene = new Cutscene(events, actors, new PlayingGame());
         void PushTextUp()
         {
             foreach (var actor in actors)
@@ -402,7 +384,6 @@ public static class Util
     }
     public static Cutscene DayOneLog()
     {
-        Cutscene scene;
         List<string> text =
         [
             "Day one log:",
@@ -418,12 +399,12 @@ public static class Util
         List<IEvent> events = [];
         Vector2 screen = Engine.BackBuffer / 2;
         float sum = 0;
-        float ts = 0.65f;
+        const float ts = 0.65f;
         for (int i = 0; i < text.Count; i++)
         {
             var actor = new TextActor(new Vector2(60, 20 * 3 * i) - screen, text[i]) { TextSize = 1.5f * UIManager.UIScale };
             actors.Add(actor);
-            events.Add(new Event(sum + i, text[i].Length * ts, delegate (float time)
+            events.Add(new Event(sum + i, text[i].Length * ts, time =>
             {
                 float index = time / ts;
                 actor.Index = (int)index + 1;
@@ -434,16 +415,14 @@ public static class Util
             }));
             sum += text[i].Length * ts;
         }
-        events.Add(new Event(sum + text.Count, 1, delegate (float time) { }));
-        scene = new Cutscene(events, actors, new MissionSelect());
-        return scene;
+        events.Add(new Event(sum + text.Count, 1, _ => { }));
+        return new Cutscene(events, actors, new MissionSelect());
     }
     public static Cutscene QueueCrossfireDialogue()
     {
         List<IEvent> events =
         [
-            new TriggerEvent(0, delegate(float time)
-            {
+            new TriggerEvent(0, _ => {
                 Engine.DialogueManager.Add(new Dialogue(
                     [
                         "Incoming: Sir, an unknown ship appears to be approaching!",
@@ -460,20 +439,15 @@ public static class Util
         List<IActor> actors = [ship];
         List<IEvent> events =
         [
-            new TriggerEvent(0, delegate(float time)
-            {
+            new TriggerEvent(0, _ => {
                 Engine.DialogueManager.Add(new Dialogue(
                     [
                         "All teams, rendezvous at the ship if you value your life!",
                         "Get this ship in the air!",
                     ], null));
             }),
-            new Event(6, 3, delegate(float time)
-            {
-                ship.Position += new Vector2(MathF.Sin(MathF.Atan2(time, 1)), MathF.Cos(MathF.Atan2(time, 1))) * time;
-            }),
-            new TriggerEvent(9, delegate(float time)
-            {
+            new Event(6, 3, time => ship.Position += new Vector2(MathF.Sin(MathF.Atan2(time, 1)), MathF.Cos(MathF.Atan2(time, 1))) * time),
+            new TriggerEvent(9, _ => {
                 Engine.DialogueManager.Add(new Dialogue(
                     [
                         "We barely got out of there.",
@@ -485,7 +459,7 @@ public static class Util
         ];
         Vector2 screen = Engine.BackBuffer / 2;
         float sum = 0;
-        float ts = 0.65f;
+        const float ts = 0.65f;
         List<string> text =
         [
             "Day two log",
@@ -499,7 +473,7 @@ public static class Util
         {
             var actor = new TextActor(new Vector2(60, 20 * 3 * i) - screen, text[i]) { TextSize = 1.5f * UIManager.UIScale };
             actors.Add(actor);
-            events.Add(new Event(sum + i, text[i].Length * ts, delegate (float time)
+            events.Add(new Event(sum + i, text[i].Length * ts, time =>
             {
                 float index = time / ts;
                 actor.Index = (int)index + 1;
@@ -510,15 +484,14 @@ public static class Util
             }));
             sum += text[i].Length * ts;
         }
-        events.Add(new Event(sum + text.Count, 1, delegate (float time) { }));
+        events.Add(new Event(sum + text.Count, 1, _ => { }));
         return new Cutscene(events, actors, new MissionSelect());
     }
     public static Cutscene SentryDialogue()
     {
         List<IEvent> events =
         [
-            new TriggerEvent(0, delegate(float _time)
-            {
+            new TriggerEvent(0, _ => {
                 Engine.DialogueManager.Add(new Dialogue(
                     [
                         "*incoming* Oye, you recievin' this?",

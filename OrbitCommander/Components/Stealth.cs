@@ -50,7 +50,6 @@ public class Stealth(Entity _entity) : IComponent
         {
             stealth = 0;
         }
-        stealth = MathF.Max(stealth, (float)Math.Clamp(RevealDuration, 0f, 1f));
-        return stealth;
+        return MathF.Max(stealth, (float)Math.Clamp(RevealDuration, 0f, 1f));
     }
 }

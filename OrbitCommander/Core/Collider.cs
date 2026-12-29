@@ -105,10 +105,10 @@ public class LineCollider(Vector2 _start, Vector2 _end, bool _isVisual = false) 
 public class ArcCollider : ICollider
 {
     private Vector2 position;
-    private float sprayAngle;
-    private float sprayCone;
-    private float radius;
-    private bool isVisual;
+    private readonly float sprayAngle;
+    private readonly float sprayCone;
+    private readonly float radius;
+    private readonly bool isVisual;
     public ArcCollider(Vector2 _position, float _sprayCone, float _sprayAngle, float _radius, bool _isVisual = false)
     {
         position = _position; sprayAngle = _sprayAngle; radius = _radius; sprayCone = _sprayCone; isVisual = _isVisual;

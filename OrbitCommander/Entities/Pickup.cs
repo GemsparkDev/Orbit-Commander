@@ -7,36 +7,33 @@ using OrbitCommander.Components;
 using OrbitCommander.Core;
 using OrbitCommander.Particles;
 using UILib.Content;
-using System.Diagnostics;
 
 namespace OrbitCommander.Entities;
 public class Pickup : Entity, IData
 {
-    Sprites sprite;
-    string name;
-    int id;
+    readonly Sprites sprite;
     Texture2D IData.Texture => Assets.Get(sprite);
     Color IData.Color => Color.Cyan;
-    public string Name => name;
-    public int ID => id;
+    public string Name { get; }
+    public int ID { get; }
     public Window Tooltip { get; } = new Window(Vector2.Zero, Assets.Get(Sprites.WideButton), Engine.VirtualUI);
-    private Decal textbox;
+    private readonly Decal textbox;
     public Pickup(Sprites _sprite, Vector2 _position, Vector2 _velocity, float _angularVelocity, string _name, Color _textColor, int _id, int _health = 10)
         : base(_position, _velocity, 0, _angularVelocity)
     {
         sprite = _sprite;
-        name = _name;
-        id = _id;
+        Name = _name;
+        ID = _id;
         AddComponent(new Sprite(this, Color.Cyan) { Texture = Assets.Get(_sprite) });
         AddComponent(new Stealth(this) { StealthAbility = 0, SensingAbility = 0 });
         AddComponent(new Friendly(this) { Team = Team.Friendly });
         _ = new Decal(new Vector2(-Tooltip.Size.X / 3, 0), Assets.Get(_sprite), Tooltip, [0]);
-        textbox = new Decal(new Vector2(0, -5), Assets.Rasterforge, name, _textColor, 5f, Tooltip, [0]) { WidgetAlignment = Alignment.Left };
+        textbox = new Decal(new Vector2(0, -5), Assets.Rasterforge, Name, _textColor, 5f, Tooltip, [0]) { WidgetAlignment = Alignment.Left };
         AddComponent(new Health(this, _health));
         AddComponent(new Statuses(this));
         AddComponent(new Temp());
         AddTag(Tags.IsImportant);
-        AddComponent(new Collide(this, delegate (int _damage, bool _ignoreImmunity)
+        AddComponent(new Collide(this, (_damage, _ignoreImmunity) =>
         {
             if (_damage <= 0)
             {
@@ -107,7 +104,7 @@ public class Pickup : Entity, IData
 
     public void Parse(List<string> _disassembly, LoadLogger _logger)
     {
-        _logger.Try(delegate 
+        _logger.Try(delegate
         {
             int val = int.Parse(_disassembly[1]);
             Health = val;
@@ -119,7 +116,7 @@ public class Pickup : Entity, IData
     }
     public virtual string Serialize()
     {
-        return $"{{{""},{Health}}}";
+        return $"{{,{Health}}}";
     }
     IEnumerable<int> CryoBarricade()
     {

@@ -10,7 +10,7 @@ internal class FollowEmitter(Entity _entity) : IComponent
     public void Update()
     {
         var comp = _entity.GetComponent<Health>();
-        if (IsDebug && comp != null && comp.CurrentHealth > 0)
+        if (IsDebug && comp?.CurrentHealth > 0)
         {
             ParticleEmitter.isEmitterActive = SaveGame.DebugMode;
         }

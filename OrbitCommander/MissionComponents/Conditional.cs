@@ -1,7 +1,6 @@
 using OrbitCommander.Entities;
 using System;
 using OrbitCommander.Core;
-using System.Diagnostics;
 
 namespace OrbitCommander.MissionComponents;
 public class Conditional(ICondition[] _conditions, Func<Conditional> _result)

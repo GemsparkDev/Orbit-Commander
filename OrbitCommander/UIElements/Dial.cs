@@ -2,15 +2,13 @@
 using Microsoft.Xna.Framework.Graphics;
 using OrbitCommander.Core;
 using System;
-using System.Collections.Generic;
 using UILib.Content;
-using System.Diagnostics;
 
 namespace OrbitCommander.UIElements;
 public class Dial : FunctionalWidget
 {
     public float Target { get; set; } = 0; //0 to 1
-    private Texture2D dialTexture;
+    private readonly Texture2D dialTexture;
     public float Value { get; private set; } = 0;
     public float Range { get; set; } = MathF.PI;
     public bool IsTurnable { get; set; } = true;
@@ -35,7 +33,7 @@ public class Dial : FunctionalWidget
         {
             return;
         }
-        float next = Math.Clamp((Util.ToAngle(_clickPosition) / (Range * 2) + 0.5f), 0, 1);
+        float next = Math.Clamp(Util.ToAngle(_clickPosition) / (Range * 2) + 0.5f, 0, 1);
         if(MathF.Abs(Target - next) < 0.5f)
         {
             Target = next;

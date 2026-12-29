@@ -1,18 +1,16 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OrbitCommander.Core;
 using System;
-using System.Collections.Generic;
 using UILib.Content;
 
 namespace OrbitCommander.UIElements;
 public class Stack<T> : FunctionalWidget where T : IData
 {
     public int Count { get; set; }
-    public Texture2D StackTexture { get; private set; }
+    public Texture2D StackTexture { get; }
     private Vector2 stackOffset;
     private Vector2 stackDepth;
-    private Func<T> constructor;
+    private readonly Func<T> constructor;
     public Stack(Vector2 _offset, Texture2D _texture, int _count, Texture2D _stackTexture, Vector2 _stackOffset, Vector2 _stackDepth, Func<T> _constructor, Container _container, int[] _index) : base(_offset, _container, _index)
     {
         Texture = _texture;

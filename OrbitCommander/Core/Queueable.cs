@@ -14,14 +14,14 @@ public abstract class Queueable
     public bool IsExpired => !CanConstruct() || Cost == 0;
     public int MaxCost { get; }
     public Texture2D Texture { get; }
-    public Queueable(int _cost, Texture2D _texture, string _name)
+    protected Queueable(int _cost, Texture2D _texture, string _name)
     {
         Cost = _cost;
         Name = _name;
         MaxCost = _cost;
         Texture = _texture;
     }
-    public Queueable(List<string> _data, LoadLogger _logger, int _maxCost, Texture2D _texture, string _name)
+    protected Queueable(List<string> _data, LoadLogger _logger, int _maxCost, Texture2D _texture, string _name)
     {
         _logger.Try(delegate { Cost = int.Parse(_data[1]); }, 0);
         Name = _name;
@@ -46,7 +46,7 @@ public abstract class Queueable
     public static Queueable Deserialize(string _data, LoadLogger _logger)
     {
         List<string> disassembly = SaveGame.Disassemble(_data);
-        if (disassembly[0] == "")
+        if (disassembly[0]?.Length == 0)
         {
             return null;
         }
@@ -103,7 +103,7 @@ public class RepairQueue : Queueable
     }
     protected override bool CanConstruct()
     {
-        return module.Item as Module != null;
+        return module.Item is Module;
     }
     public override string Serialize()
     {

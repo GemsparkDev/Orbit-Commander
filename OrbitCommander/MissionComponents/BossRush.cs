@@ -4,7 +4,6 @@ using OrbitCommander.Components;
 using OrbitCommander.Entities;
 using OrbitCommander.Core;
 using OrbitCommander.Particles;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -23,9 +22,9 @@ internal class BossRush : IMissionComponent
     }
     private static List<T> Shuffle<T>(IList<T> _list)
     {
-        return [.. _list.OrderBy(item => Util.Random.Next())];
+        return [.. _list.OrderBy(_ => Util.Random.Next())];
     }
-    List<CreateEntity> bosses;
+    readonly List<CreateEntity> bosses;
     private Entity currentBoss;
     private bool currentWaveActive = false;
     private float waveTimer = 5;
@@ -74,7 +73,7 @@ internal class BossRush : IMissionComponent
                 ParticleManager.Add(new Particle(currentBoss.Texture, currentBoss.Position, currentBoss.Angle, new Color(255, 127, 0) * (Util.Random.NextSingle() / 2 + 0.25f)));
             }
         }
-        UI.EnemiesLeft.Text = (currentWaveActive ? (currentBoss.isExpired == false ? 1 : 0) : 0).ToString();
+        UI.EnemiesLeft.Text = (currentWaveActive ? (!currentBoss.isExpired ? 1 : 0) : 0).ToString();
         Events.UpdateEnemyCountdownUI(waveTimer, maxWaveTimer, Engine.SaveGame.CurrentMission.Wave);
     }
 }

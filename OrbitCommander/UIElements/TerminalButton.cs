@@ -2,7 +2,6 @@
 using Microsoft.Xna.Framework.Graphics;
 using UILib.Content;
 using OrbitCommander.Core;
-using System.Diagnostics;
 
 namespace OrbitCommander.UIElements;
 public class TerminalButton(Vector2 _offset, SpriteFont _textFont, string _text, Color _textColor, float textSize, Container _container, int[] _index) : Button(_offset, _textFont, _text, _textColor, textSize, _container, _index)

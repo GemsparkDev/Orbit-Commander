@@ -9,20 +9,20 @@ internal class Health(Entity _entity, int _maxHealth) : IComponent
 {
     private int currentHealth = _maxHealth;
     private int prevHealth;
-    public int CurrentHealth { get => currentHealth; 
-        set 
-        { 
-            if (prevHealth <= currentHealth) 
-            { 
-                prevHealth = currentHealth; 
-            } 
-            healthCD = 0.5f; 
+    public int CurrentHealth { get => currentHealth;
+        set
+        {
+            if (prevHealth <= currentHealth)
+            {
+                prevHealth = currentHealth;
+            }
+            healthCD = 0.5f;
             currentHealth = value;
             if (currentHealth > MaxHealth)
             {
                 currentHealth = MaxHealth;
             }
-        } 
+        }
     }
     public int MaxHealth { get; set; } = _maxHealth;
     private float healthCD = 0;
@@ -41,7 +41,7 @@ internal class Health(Entity _entity, int _maxHealth) : IComponent
         {
             if (prevHealth > currentHealth)
             {
-                prevHealth -= 1;
+                prevHealth--;
                 healthCD = 1 / (float)MaxHealth;
             }
             else

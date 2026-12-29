@@ -1,8 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
-using OrbitCommander.Components;
-using OrbitCommander.Entities;
 using OrbitCommander.Particles;
 using OrbitCommander.Story;
 using System;
@@ -44,7 +41,7 @@ public abstract class GameState
     protected static void RenderGamespace(SpriteBatch _spriteBatch)
     {
         //Disables rendering when disabled
-        if (Engine.SaveGame != null && !Engine.SaveGame.Player.IsEnabled)
+        if (Engine.SaveGame?.Player.IsEnabled is false)
         {
             _spriteBatch.Draw(Assets.Get(Sprites.DeadFile), Engine.Camera.Position, null, Color.White, 0, Assets.DimsOf(Sprites.DeadFile) / 2, UIManager.UIScale, 0, 0);
             return;
@@ -93,7 +90,7 @@ public class FadeIn : GameState
         else if (time > 11)
         {
             float transparency = Math.Min((time - 11) / 3, 1) * t2;
-            string s = $"Press E to continue.";
+            const string s = "Press E to continue.";
             _spriteBatch.DrawString(Assets.Ithica, s, -Assets.Ithica.MeasureString(s) / 2, Color.White * transparency);
         }
     }
@@ -107,7 +104,7 @@ public class FadeIn : GameState
         if(canContinue)
         {
             transparencyTime += Engine.DeltaSeconds;
-        }    
+        }
         if(transparencyTime > 1)
         {
             Engine.Cursor = new Cursor(Engine.BackBuffer / 2);
@@ -151,7 +148,7 @@ public class PlayingGame : GameState
         UI.GameplayGlobals.IsEnabled = true;
         UI.TerminalMenu.CurrentTab = 1;
         UI.TerminalScreen.CurrentTab = 1;
-        if (Engine.SaveGame.Player.dockedEntity != null && Engine.SaveGame.Player.dockedEntity.Menu != null)
+        if (Engine.SaveGame.Player.dockedEntity?.Menu != null)
         {
             Engine.SaveGame.Player.dockedEntity.Menu.IsEnabled = true;
         }
@@ -203,8 +200,8 @@ public class MissionSelect : GameState
 {
     private float time = Util.Random.NextSingle() * 1000f;
     private Vector2 playerPosition;
-    private List<(int system, ParticleEmitter orbit)> missionOrbits = [];
-    private ParticleEmitter sun = new(Assets.Get(Sprites.Dot), new Vector2(Engine.BackBuffer.X / 6, 0), 20, new Color(255, 255, 0));
+    private readonly List<(int system, ParticleEmitter orbit)> missionOrbits = [];
+    private readonly ParticleEmitter sun = new(Assets.Get(Sprites.Dot), new Vector2(Engine.BackBuffer.X / 6, 0), 20, new Color(255, 255, 0));
     public MissionSelect()
     {
         var center = new Vector2(Engine.BackBuffer.X / 6, 0);
@@ -229,7 +226,7 @@ public class MissionSelect : GameState
             Engine.SaveGame.Player.Texture = Assets.Get(Sprites.Player);
         }
     }
-    public static MissionSelect New() => new MissionSelect();
+    public static MissionSelect New() => new();
     public override void Initialize()
     {
         ParticleManager.Initialize();

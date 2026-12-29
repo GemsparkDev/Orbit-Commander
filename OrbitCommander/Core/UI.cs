@@ -57,7 +57,7 @@ public static class UI
     public static Decal[] StatusLights { get; } = new Decal[5];
     public static Slider RestartSwitch { get; } = new Slider(Engine.Line, new Vector2(TerminalMenu.Size.X * 3 / 10, TerminalMenu.Size.Y * 3/10), Assets.DimsOf(Sprites.SwitchFive), false, [Color.Transparent, Color.Transparent], TerminalMenu, [1, 2]);
     public static Decal Switch { get; } = new Decal(RestartSwitch.Offset / UIManager.UIScale, Assets.Get(Sprites.SwitchFive), TerminalMenu, [1, 2]);
-    public static UIElements.Stack<Fuse> FuseCounter { get; } = new UIElements.Stack<Fuse>(new Vector2(TerminalMenu.Size.X * 3 / 10, TerminalMenu.Size.Y / 5), Assets.Get(Sprites.Plate), 1, Assets.Get(Sprites.Fuse), 
+    public static UIElements.Stack<Fuse> FuseCounter { get; } = new UIElements.Stack<Fuse>(new Vector2(TerminalMenu.Size.X * 3 / 10, TerminalMenu.Size.Y / 5), Assets.Get(Sprites.Plate), 1, Assets.Get(Sprites.Fuse),
         new Vector2(-Assets.Get(Sprites.Button).Width / 2 * 4 / 5, 0), new Vector2(8, 0), delegate { return new Fuse(Color.White); }, TerminalMenu, [1, 2]);
     public static ItemSlot<Fuse>[] Fuses { get; } = new ItemSlot<Fuse>[10];
     public static Dial[] ModulePower { get; } = new Dial[5];
@@ -121,7 +121,7 @@ public static class UI
     public static Button SmeltScrap { get; } = new Button(new Vector2(-85, -15), Assets.Get(Sprites.Button), Assets.Rasterforge, "Queue Smelt", Color.Yellow, 10, MissionSelect, [1]);
     public static Button RepairModule { get; } = new Button(new Vector2(-85, 15), Assets.Get(Sprites.Button), Assets.Rasterforge, "Queue Module", Color.Yellow, 10, MissionSelect, [1]);
     public static Button CancelQueue { get; } = new Button(new Vector2(-85, 45), Assets.Get(Sprites.Button), Assets.Rasterforge, "Cancel Latest", Color.Red, 10, MissionSelect, [1]);
-    public static ItemSlot<Weapon> SecondarySlot { get; private set; } = new ItemSlot<Weapon>(new Vector2(-TerminalMenu.Size.X / 4 - 25, 50), Assets.Get(Sprites.EmptySlot), (int)ModuleType.Guns, MissionSelect, [1]);
+    public static ItemSlot<Weapon> SecondarySlot { get; } = new ItemSlot<Weapon>(new Vector2(-TerminalMenu.Size.X / 4 - 25, 50), Assets.Get(Sprites.EmptySlot), (int)ModuleType.Guns, MissionSelect, [1]);
     public static Decal StolenModule { get; } = new Decal(Vector2.Zero, null, MissionSelect, [0]);
     public static Decal ModuleText { get; } = new Decal(Vector2.Zero, Assets.Rasterforge, "", Color.White, 10, MissionSelect, [0]);
 
@@ -163,7 +163,7 @@ public static class UI
     //Multiple
     public static ItemSlot<Pickup>[] InventorySlots { get; set; } = new ItemSlot<Pickup>[4];
     public static ItemSlot<Pickup>[] MissionSelectSlots { get; set; } = new ItemSlot<Pickup>[4];
-    public static ItemSlot<Module>[] ModuleSlots { get; private set; } = new ItemSlot<Module>[5];
+    public static ItemSlot<Module>[] ModuleSlots { get; } = new ItemSlot<Module>[5];
 
     //Fields
     public static bool IsMap { get; set; } = false;
@@ -241,7 +241,7 @@ public static class UI
         };
         FurnaceSlot.RisingInteract += delegate
         {
-            if (FurnaceSlot.Item != null && !FurnaceSlot.Item.HasComponent<Smelt>())
+            if (FurnaceSlot.Item?.HasComponent<Smelt>() is false)
             {
                 (FurnaceSlot.Item, Engine.VirtualUI.selectedIcon) = (Engine.VirtualUI.selectedIcon as Pickup, FurnaceSlot.Item);
                 return;
@@ -297,7 +297,7 @@ public static class UI
 
         TerminalClose.ContinuousInteract += delegate
         {
-            TerminalMenu.Position = new Vector2(TerminalMenu.Position.X, Math.Clamp(Engine.Cursor.HandPosition.Y - TerminalMenu.Size.Y * UIManager.UIScale + Assets.DimsOf(Sprites.TerminalSlider).Y * UIManager.UIScale / 2, 
+            TerminalMenu.Position = new Vector2(TerminalMenu.Position.X, Math.Clamp(Engine.Cursor.HandPosition.Y - TerminalMenu.Size.Y * UIManager.UIScale + Assets.DimsOf(Sprites.TerminalSlider).Y * UIManager.UIScale / 2,
                 -TerminalMenu.Size.Y * UIManager.UIScale + Assets.DimsOf(Sprites.TerminalSlider).Y * UIManager.UIScale, 0));
             if (Engine.RealUI.selectedIcon is Fuse)
             {
@@ -349,7 +349,7 @@ public static class UI
         SmeltScrap.AddTooltip(tooltip);
         RepairModule.RisingInteract += delegate
         {
-            if (Engine.VirtualUI.selectedIcon as Module != null)
+            if (Engine.VirtualUI.selectedIcon is Module)
             {
                 foreach (var item in MissionSelectSlots)
                 {
@@ -434,7 +434,7 @@ public static class UI
         for (int i = 0; i < NextModule.Length; i++)
         {
             int module = i;
-            NextModule[i] = new TerminalButton(new Vector2(120, 25 * i - 40), Assets.Rasterforge, $"Next", Color.White, 10, DebugMenu, [0]);
+            NextModule[i] = new TerminalButton(new Vector2(120, 25 * i - 40), Assets.Rasterforge, "Next", Color.White, 10, DebugMenu, [0]);
             int index = i;
             NextModule[i].RisingInteract += delegate
                 {
@@ -449,7 +449,7 @@ public static class UI
                     }
                     Events.SetModules();
                 };
-            PrevModule[i] = new TerminalButton(new Vector2(-120, 25 * i - 40), Assets.Rasterforge, $"Prev", Color.White, 10, DebugMenu, [0]);
+            PrevModule[i] = new TerminalButton(new Vector2(-120, 25 * i - 40), Assets.Rasterforge, "Prev", Color.White, 10, DebugMenu, [0]);
             PrevModule[i].RisingInteract += delegate
                 {
                     if (Engine.Self.LoadingStage != LoadingStage.Complete)
@@ -527,7 +527,7 @@ public static class UI
                     slot.Item = icon;
                     Engine.VirtualUI.selectedIcon = null;
                 }
-                else if (icon != null && icon.Type is Modules.EmergencyEngine or Modules.PointDefense or Modules.EmptyModule)
+                else if (icon?.Type is Modules.EmergencyEngine or Modules.PointDefense or Modules.EmptyModule)
                 {
                     Engine.VirtualUI.selectedIcon = null;
                 }

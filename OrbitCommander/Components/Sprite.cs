@@ -22,13 +22,13 @@ public class Sprite(Entity _entity, Color _color) : IComponent
     }
     public Color Color { get; set; } = _color;
     private Color targetColor = _color;
-    public Color TargetColor 
-    { 
-        get 
+    public Color TargetColor
+    {
+        get
         {
             //Nondestructive critical strike color overwrite
             var attack = _entity.GetComponent<Attack>();
-            if (attack != null && attack.IsCrit)
+            if (attack?.IsCrit is true)
             {
                 return Color.White;
             }
@@ -36,8 +36,8 @@ public class Sprite(Entity _entity, Color _color) : IComponent
             {
                 return targetColor;
             }
-        } 
-        set => targetColor = value;  
+        }
+        set => targetColor = value;
     }
     public virtual float ColliderRadius => Texture == null ? 0 : SaveGame.EnemyHitboxModifier* (Texture.Height + Texture.Width) / 4 + 1;
     public Vector2 Size => Texture == null ? Vector2.Zero : new Vector2(Texture.Width, Texture.Height);

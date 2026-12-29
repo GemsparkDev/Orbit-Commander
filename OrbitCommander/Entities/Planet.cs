@@ -57,7 +57,7 @@ public class Planet : Entity, ICollider
             var frictionVector = new Vector2(normalVector.Y, -normalVector.X);
             var relativeVelocity = Velocity - _entity.Velocity - _entity.AngularVelocity * frictionVector * _entity.ColliderRadius;
             int collisionForce = (int)Math.Floor(relativeVelocity.Length() / 2);
-            if (_entity as Pickup == null && (collisionForce > 5 || _entity.HasComponent<Attack>()))
+            if (_entity is not Pickup && (collisionForce > 5 || _entity.HasComponent<Attack>()))
             {
                 _entity.Collide(collisionForce);
             }
@@ -87,7 +87,7 @@ public class Planet : Entity, ICollider
         float closestLength = relativePosition.X * dir.X + relativePosition.Y * dir.Y;
         float closestDistance = Vector2.Distance(dir * closestLength + _position, Position);
         float discriminant = MathF.Sqrt(ColliderRadius * ColliderRadius - closestDistance * closestDistance);
-        if (closestLength - discriminant < _end && closestLength - discriminant > 0)
+        if (closestLength - discriminant < _end && closestLength > discriminant)
         {
             _end = closestLength - discriminant;
             return true;
@@ -130,10 +130,10 @@ public class Planet : Entity, ICollider
         else
         {
             float hash = (float)(_particle.GetHashCode()) / 10000;
-            float min = 0.5f;
-            float max = 0.95f;
+            const float min = 0.5f;
+            const float max = 0.95f;
             float lerp = MathF.Sqrt(hash - MathF.Truncate(hash)) * (max - min) + min;
-            _particle.Velocity = Velocity * (1 - lerp) + _particle.Velocity * (lerp);
+            _particle.Velocity = Velocity * (1 - lerp) + _particle.Velocity * lerp;
             _particle.AngularVelocity *= lerp;
             return Vector2.Zero;
         }

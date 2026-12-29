@@ -31,13 +31,13 @@ internal class WaveSpawner : IMissionComponent
         currentBoss = Util.Random.Next(bosses.Count);
         isAggressive = _isAggressive;
     }
-    List<(int cost, CreateEntity enemy)> enemyCreditValues;
-    List<CreateEntity> bosses;
-    private List<Entity> enemiesSpawned = [];
+    readonly List<(int cost, CreateEntity enemy)> enemyCreditValues;
+    readonly List<CreateEntity> bosses;
+    private readonly List<Entity> enemiesSpawned = [];
     private bool currentWaveActive = false;
     private float waveTimer = 5;
     private float maxWaveTimer = 5;
-    private bool isAggressive;
+    private readonly bool isAggressive;
     private int currentBoss;
     public float TimerModifier { get; set; }
     public int EnemiesSpawned { get; set; } = 0;
@@ -178,7 +178,7 @@ internal class WaveSpawner : IMissionComponent
                         enemiesSpawned.Add(enemy);
                         squadLeader ??= enemy;
                         enemyCredits -= newCosts[i];
-                        newCosts[i] += 1;
+                        newCosts[i]++;
                         EnemiesSpawned++;
                     }
                     if (enemyCredits < newCosts.Min(c => c))
@@ -201,7 +201,7 @@ internal class WaveSpawner : IMissionComponent
                 }
             }
         }
-        UI.EnemiesLeft.Text = (currentWaveActive ? enemiesSpawned.Where(x => x.Health > 0).Count() : 0).ToString();
+        UI.EnemiesLeft.Text = (currentWaveActive ? enemiesSpawned.Count(x => x.Health > 0) : 0).ToString();
         Events.UpdateEnemyCountdownUI(waveTimer, maxWaveTimer, Wave);
     }
 }

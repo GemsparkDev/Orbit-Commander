@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using OrbitCommander.Entities;
 using OrbitCommander.Core;
@@ -14,7 +12,7 @@ public class Objectives : IComponent
     List<Objective> objectives = [];
     public Objective TryRetrieveAndInitialize(Entity _entity, IEnumerable<ObjectiveTags> _whitelist)
     {
-        Objective returnObjective = objectives.Where(x => !x.IsFilled && x.Tags.Intersect(_whitelist).Any()).FirstOrDefault();
+        Objective returnObjective = objectives.FirstOrDefault(x => !x.IsFilled && x.Tags.Intersect(_whitelist).Any());
         returnObjective?.Assign(_entity);
         return returnObjective;
     }
@@ -136,7 +134,7 @@ public class AssembleObjective(Planet _planet, Vector2 _offset, Vector2 _velocit
         }
         if(cd <= 0)
         {
-            _createEntity(_planet.Position + _offset, _planet.Velocity + _velocityOffset, 0, _entity.Team);
+            Engine.SaveGame.CurrentMission.Add(_createEntity(_planet.Position + _offset, _planet.Velocity + _velocityOffset, Util.ToAngle(_offset), _entity.Team));
             IsExpired = true;
         }
     }
@@ -154,7 +152,7 @@ public class CollectScrap(Entity _parent) : Objective([ObjectiveTags.Support])
     public override void IdleActivity(Entity _entity)
     {
 
-        if (nearestEnemy == null || nearestEnemy.isExpired || nearestEnemy.Team != Team.Dead)
+        if (nearestEnemy?.isExpired is not false || nearestEnemy.Team != Team.Dead)
         {
             if(!isValid)
             {

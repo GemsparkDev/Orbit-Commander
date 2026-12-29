@@ -117,9 +117,9 @@ public class KeyboardControl(int _key, KeyboardInput _input) : IControl
 }
 public class KeyboardDirection(int _up, int _down, int _left, int _right, KeyboardInput _input) : IDirectionalControl
 {
-    public Vector2 Direction 
-    { 
-        get 
+    public Vector2 Direction
+    {
+        get
         {
             Vector2 output = Vector2.Zero;
             if (_input.NewState.IsKeyDown(UI.keys[_up]))
@@ -158,16 +158,16 @@ public class KeyboardDirection(int _up, int _down, int _left, int _right, Keyboa
 }
 public class LeftButton(KeyboardInput _input) : IControl
 {
-    public bool IsDown 
-    { 
-        get 
+    public bool IsDown
+    {
+        get
         {
             if(Engine.Cursor.HandMode)
             {
                 return false;
             }
             return _input.NewMouseState.LeftButton == ButtonState.Pressed;
-        } 
+        }
     }
 
     public bool WasDown
@@ -186,36 +186,36 @@ public class LeftButton(KeyboardInput _input) : IControl
 }
 public class RightButton(KeyboardInput _input) : IControl
 {
-    public bool IsDown 
-    { 
-        get 
+    public bool IsDown
+    {
+        get
         {
             if(Engine.Cursor.HandMode)
             {
                 return false;
             }
             return _input.NewMouseState.RightButton == ButtonState.Pressed;
-        } 
+        }
     }
 
-    public bool WasDown 
-    { 
-        get 
-        { 
+    public bool WasDown
+    {
+        get
+        {
             if(Engine.Cursor.HandMode)
             {
                 return false;
             }
             return _input.OldMouseState.RightButton == ButtonState.Pressed;
-        } 
+        }
     }
 
     public string InputString => "RMB";
 }
 public class MousePosition(KeyboardInput _input) : IDirectionalControl
 {
-    public Vector2 Direction => new Vector2(Math.Clamp(_input.NewMouseState.Position.X, 0, Engine.BackBuffer.X), Math.Clamp(_input.NewMouseState.Position.Y, 0, Engine.BackBuffer.Y));
-    public Vector2 OldDirection => new Vector2(Math.Clamp(_input.OldMouseState.Position.X, 0, Engine.BackBuffer.X), Math.Clamp(_input.OldMouseState.Position.Y, 0, Engine.BackBuffer.Y));
+    public Vector2 Direction => new(Math.Clamp(_input.NewMouseState.Position.X, 0, Engine.BackBuffer.X), Math.Clamp(_input.NewMouseState.Position.Y, 0, Engine.BackBuffer.Y));
+    public Vector2 OldDirection => new(Math.Clamp(_input.OldMouseState.Position.X, 0, Engine.BackBuffer.X), Math.Clamp(_input.OldMouseState.Position.Y, 0, Engine.BackBuffer.Y));
 }
 public class Zoom(KeyboardInput _input) : IScalarControl
 {

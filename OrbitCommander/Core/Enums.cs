@@ -64,7 +64,6 @@ public enum Modules
     Assault,
     Expose,
     Decoy,
-    
     EmptyModule,
     EmergencyEngine,
     PointDefense,

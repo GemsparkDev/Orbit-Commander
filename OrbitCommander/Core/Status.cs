@@ -31,7 +31,7 @@ public abstract class Status(Sprites _icon)
 public class Bomb() : Status(Sprites.BombIcon)
 {
     float time = 0;
-    float maxTime = 300;
+    readonly float maxTime = 300;
     public override StatusType Type => StatusType.Bomb;
     public override void Update(Entity _parent)
     {
@@ -54,7 +54,7 @@ public class Bomb() : Status(Sprites.BombIcon)
 }
 public class Fire(float _duration, Color _color) : Status(Sprites.HeatIcon)
 {
-    float initialDuration = _duration;
+    readonly float initialDuration = _duration;
     float duration = _duration;
     float fireCooldown = 0.05f;
     float attackCooldown = 0.5f;
@@ -96,7 +96,7 @@ public class Fire(float _duration, Color _color) : Status(Sprites.HeatIcon)
 }
 public class Frost(float _duration) : Status(Sprites.ColdIcon)
 {
-    float initialDuration = _duration;
+    readonly float initialDuration = _duration;
     float duration = _duration;
     float fireCooldown = 0.25f;
     public override StatusType Type => StatusType.Frost;
@@ -130,7 +130,7 @@ public class Frost(float _duration) : Status(Sprites.ColdIcon)
 }
 public class Healing(float _duration) : Status(Sprites.HealingIcon)
 {
-    float initialDuration = _duration;
+    readonly float initialDuration = _duration;
     float duration = _duration;
     float fireCooldown = 0.1f;
     float healCooldown = 0.5f;
@@ -173,8 +173,8 @@ public class Berserk(float _timeLeft) : Status(Sprites.BerserkIcon)
 {
     private bool bonus = false;
     private float timeLeft = _timeLeft;
-    private float maxTimeLeft = _timeLeft;
-    private ParticleEmitter effect = new ParticleEmitter(Assets.Get(Sprites.Circle), Vector2.Zero, 28.3f, Color.Red * 0.5f)
+    private readonly float maxTimeLeft = _timeLeft;
+    private readonly ParticleEmitter effect = new(Assets.Get(Sprites.Circle), Vector2.Zero, 28.3f, Color.Red * 0.5f)
     { particleFadeToColor = Color.Transparent, particleTimeAlive = 0.5f, speedOfEmission = 0.25f };
     public override StatusType Type => StatusType.Berserk;
 

@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OrbitCommander.Components;
 using OrbitCommander.Entities;
 using OrbitCommander.Particles;
 using OrbitCommander.UIElements;
@@ -209,7 +207,7 @@ public static class Events
         int count = 0;
         foreach (var item in UI.MissionSelectSlots.Concat(UI.InventorySlots))
         {
-            if (item.Item != null && !item.Item.HasTag(Tags.IsSpecialized) && item.Item is not Module)
+            if (item.Item?.HasTag(Tags.IsSpecialized) is false && item.Item is not Module)
             {
                 pickups[count] = item.Item;
                 slots[count] = item;

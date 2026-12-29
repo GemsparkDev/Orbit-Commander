@@ -15,7 +15,7 @@ public class ModuleStealer : IMissionComponent
         {
             Entity v;
             Engine.SaveGame.CurrentMission.Add(v = Entity.NewFighter(new Vector2(0, 1000), Vector2.Zero, 0));
-            v.GetComponent<Behaviour>().AddBehaviour(v.DropItem(delegate(Vector2 _position, Vector2 _velocity, float _angle)
+            v.GetComponent<Behaviour>().AddBehaviour(v.DropItem((_position, _velocity, _) =>
             {
                 var m = Engine.SaveGame.StolenModule;
                 Engine.SaveGame.StolenModule = null;

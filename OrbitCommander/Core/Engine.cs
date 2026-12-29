@@ -1,27 +1,19 @@
 ﻿using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using OrbitCommander.Components;
-using OrbitCommander.Entities;
-using OrbitCommander.MissionComponents;
 using OrbitCommander.Particles;
 using OrbitCommander.Story;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using UILib.Content;
-using System.Diagnostics;
-using System.Reflection;
 
 namespace OrbitCommander.Core;
 
 public class Engine : Game
 {
     private static readonly List<(string log, Color color)> debugLog = [];
-    private GraphicsDeviceManager graphics;
+    private readonly GraphicsDeviceManager graphics;
     private SpriteBatch spriteBatch;
     public RenderTarget2D MainScreen { get; private set; }
 
@@ -47,9 +39,9 @@ public class Engine : Game
     public static Camera Camera { get; private set; }
     public static Engine Self { get; private set; }
     public static Texture2D Line { get; private set; }
-    public static Vector2 BackBuffer 
+    public static Vector2 BackBuffer
     {
-        get => new Vector2(Self.graphics.PreferredBackBufferWidth, Self.graphics.PreferredBackBufferHeight);
+        get => new(Self.graphics.PreferredBackBufferWidth, Self.graphics.PreferredBackBufferHeight);
         set
         {
             if (Self.graphics.PreferredBackBufferWidth != (int)value.X)
@@ -61,7 +53,7 @@ public class Engine : Game
                 Self.graphics.PreferredBackBufferHeight = (int)value.Y;
             }
             Self.graphics.ApplyChanges();
-        }  
+        }
     } //Application size
     public static Timespan IngameTime { get; set; } = new();
     public static float DeltaSeconds { get; private set; }
@@ -93,7 +85,7 @@ public class Engine : Game
         TargetElapsedTime = TimeSpan.FromSeconds(1d / targetFramerate);
 
         Window.AllowUserResizing = true;
-        Window.ClientSizeChanged += new EventHandler<EventArgs>(ClientSizeChanged);
+        Window.ClientSizeChanged += ClientSizeChanged;
 
         MainScreen = new RenderTarget2D(GraphicsDevice, 1920, 1080);
         IsMouseVisible = false;
@@ -105,7 +97,7 @@ public class Engine : Game
     }
     protected override void LoadContent()
     {
-        Task.Factory.StartNew((() =>
+        Task.Factory.StartNew(() =>
         {
             spriteBatch = new SpriteBatch(GraphicsDevice);
             Line = new Texture2D(graphics.GraphicsDevice, 1, 1, false, SurfaceFormat.Color);
@@ -118,7 +110,7 @@ public class Engine : Game
             //UI behaviors that need special permission
             UI.SingleplayerButton.RisingInteract += delegate
             {
-                CurrentGameState.SwitchState(new Loading(delegate ()
+                CurrentGameState.SwitchState(new Loading(() =>
                 {
                     SaveGame = new();
                     Events.UpdateModulesUI();
@@ -149,8 +141,7 @@ public class Engine : Game
             Assets.LoadFinal(Content);
             Events.SetModules();
             LoadingStage = LoadingStage.Complete;
-        }));
-        
+        });
     }
     public static void Startgame()
     {
@@ -265,7 +256,7 @@ public class Engine : Game
         spriteBatch.End();
 
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        if(SaveGame == null || SaveGame.Player == null || SaveGame.Player.IsEnabled)
+        if(SaveGame == null || SaveGame.Player?.IsEnabled is not false)
         {
             VirtualUI.Draw(spriteBatch);
             Cursor?.DrawCursor(spriteBatch);

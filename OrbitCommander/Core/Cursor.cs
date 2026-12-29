@@ -1,14 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using UILib.Content;
 using OrbitCommander.UIElements;
-using System.Diagnostics;
 
 namespace OrbitCommander.Core;
 public class Cursor(Vector2 _center)
@@ -168,8 +164,8 @@ public class Cursor(Vector2 _center)
                 offset = new Vector2(handTexture.Width - Assets.DimsOf(Sprites.TerminalSlider).Y * UIManager.UIScale / 4, 0);
                 handAngle = -MathF.PI / 2;
                 float x = UI.TerminalClose.Offset.X + UI.TerminalMenu.Position.X - handTexture.Height / 2 * UIManager.UIScale;
-                HandPosition = new Vector2(Math.Clamp(HandPosition.X, x - Assets.DimsOf(Sprites.TerminalSlider).X * UIManager.UIScale / 4, x + Assets.DimsOf(Sprites.TerminalSlider).X * UIManager.UIScale / 4),
-                    Math.Clamp(HandPosition.Y, Assets.DimsOf(Sprites.TerminalSlider).Y * UIManager.UIScale / 2, UI.TerminalMenu.Position.Y + UI.TerminalClose.Offset.Y - UI.TerminalMenu.Center.Y));
+                float width = Assets.DimsOf(Sprites.TerminalSlider).X * UIManager.UIScale / 4;
+                HandPosition = new Vector2(Math.Clamp(HandPosition.X, x - width, x + width), UI.TerminalMenu.Position.Y + UI.TerminalClose.Offset.Y - UI.TerminalMenu.Center.Y);
             }
             else
             {

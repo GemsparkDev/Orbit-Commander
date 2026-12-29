@@ -1,7 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using OrbitCommander.Components;
 using OrbitCommander.MissionComponents;
 using OrbitCommander.Particles;
@@ -20,8 +19,8 @@ public class Player : Entity
     //Serialized variables
     private int spareFuses = 1;
     private bool aimAssist = true;
-    private bool[] powerFuses = [ true, true, true, true, true, false, false, false, false, false ];
-    private int[] modulePower = [
+    private readonly bool[] powerFuses = [ true, true, true, true, true, false, false, false, false, false ];
+    private readonly int[] modulePower = [
         2, 2, 2, 2, 2
     ];
     public Module Hull { get => modules[ModuleType.Hull]; set => modules[ModuleType.Hull] = value; }
@@ -42,19 +41,19 @@ public class Player : Entity
     public bool IsCapsule { get; set; } = false;
     public Dockable dockedEntity;
     public List<Pickup> leashedMaterials = [];
-    private ParticleEmitter smokeParticles = new(Assets.Get(Sprites.Circle), 1f, Vector2.Zero, 0, MathF.PI / 4, 1, 0.5f, Color.Gray, EmitterType.EmissionOverTime) { isEmitterActive = false, particleFadeToColor = new Color(169, 169, 169, 0) };
+    private readonly ParticleEmitter smokeParticles = new(Assets.Get(Sprites.Circle), 1f, Vector2.Zero, 0, MathF.PI / 4, 1, 0.5f, Color.Gray, EmitterType.EmissionOverTime) { isEmitterActive = false, particleFadeToColor = new Color(169, 169, 169, 0) };
     private float swapCd, cachedDamageCd, deathCd = 0;
     public float invincibilityCd, restartCd = 0;
     public int cachedDamage = 0;
     public Vector2 FireDirection { get; private set; }
-    private SoundEffectInstance engineSounds;
+    private readonly SoundEffectInstance engineSounds;
     //IsEnabled manages dead file sprite
     public bool IsEnabled { get; private set; } = true;
     public bool CanBeReenabled { get; set; } = false;
     public bool IsDocked => dockedEntity != null;
     public bool isEngineActive = false;
     public bool canGatherResources = false;
-    private bool isSensorActive = true;
+    private readonly bool isSensorActive = true;
     public SensorType sensorType = SensorType.Basic;
     private float sensorCD = 0;
     public Vector2 EngineDirection { get; private set; }
@@ -93,13 +92,13 @@ public class Player : Entity
             }
             if (isEngineActive)
             {
-                stealth -= 1;
+                stealth--;
             }
             return stealth;
         }
     }
-    public override int Health { get => modules.Select(x => x.Value.Health).Sum(); set => throw new InvalidOperationException(); }
-    public override int MaxHealth { get => modules.Select(x => x.Value.MaxHealth).Sum(); set => throw new InvalidOperationException(); }
+    public override int Health { get => modules.Sum(x => x.Value.Health); set => throw new InvalidOperationException(); }
+    public override int MaxHealth { get => modules.Sum(x => x.Value.MaxHealth); set => throw new InvalidOperationException(); }
     public Player(Vector2 _position, Vector2 _velocity, float _angle)
         : base(_position, _velocity, _angle, 0)
     {
@@ -696,7 +695,7 @@ public class Player : Entity
                     }
                     else
                     {
-                        comp = new Colliders(delegate () { return [new LineCollider(startLocation, mousePos)]; });
+                        comp = new Colliders(() => [new LineCollider(startLocation, mousePos)]);
                         Engine.SaveGame.CurrentMission.Add(comp);
                     }
                     startLocation = Vector2.Zero;
@@ -832,7 +831,7 @@ public class Player : Entity
                     if (aimAssist)
                     {
                         Entity nearestEnemy = Util.Nearest(Position, Engine.SaveGame.CurrentMission.GetEntities<Health>());
-                        if (nearestEnemy != null && nearestEnemy.Health <= 0)
+                        if (nearestEnemy?.Health <= 0)
                         {
                             var relativePos = Vector2.Normalize(nearestEnemy.Position - Position);
                             if (Vector2.Dot(relativePos, FireDirection) > 0.9f)
@@ -891,7 +890,7 @@ public class Player : Entity
 
                     }
                     float lerp = Util.FIED(0.001f);
-                    Angle = Angle * (lerp) + Util.ToAngle(FireDirection) * (1 - lerp);
+                    Angle = Angle * lerp + Util.ToAngle(FireDirection) * (1 - lerp);
                 }
                 if (Input.LMB.IsDown && swapCd <= 0)
                 {
@@ -931,7 +930,7 @@ public class Player : Entity
             float b = FireDirection.X * vel.X + FireDirection.Y * vel.Y;
             float c = vel.X * vel.X + vel.Y * vel.Y - _speed * _speed;
             float disc = Math.Max(b * b - c, 0);
-            return FireDirection * Math.Max((b + MathF.Sqrt(disc)), 0);
+            return FireDirection * Math.Max(b + MathF.Sqrt(disc), 0);
         }
         return FireDirection * _speed + Velocity;
     }
@@ -1109,7 +1108,7 @@ public class Player : Entity
                     module.Health++;
                     healed++;
                 }
-                _damage += 1;
+                _damage++;
             }
             SoundManager.PlaySound(Assets.Get(Sound.Full), Position);
             ParticleManager.Add(new Particle(null, 1, Position + new Vector2(0, -1), new Vector2(0, -1.5f), 0, 0, Color.Green, Color.Transparent) { drawText = $"{healed}" });
@@ -1178,12 +1177,13 @@ public class Player : Entity
         }
         if (dockedEntity != null)
         {
-            if(dockedEntity.Menu == null || !dockedEntity.Menu.IsEnabled)
+            if(dockedEntity.Menu?.IsEnabled is not true)
             {
                 return;
             }
-            var menuPosition = Engine.Camera.Position + (dockedEntity.Menu.UnitPosition * Engine.BackBuffer / 2) / Engine.Camera.Zoom;
-            var dir = Vector2.Normalize(Engine.Camera.Position + dockedEntity.Menu.UnitPosition * Engine.BackBuffer / 2 / Engine.Camera.Zoom - dockedEntity.Entity.Position);
+            var menuPosition = Engine.Camera.Position + dockedEntity.Menu.UnitPosition * Engine.BackBuffer * 0.5f / Engine.Camera.Zoom;
+            //TODO: fix p2 and p4 being misaligned due to the current window type
+            var dir = Vector2.Normalize(menuPosition - dockedEntity.Entity.Position);
             Vector2 p1 = dockedEntity.Entity.Position + new Vector2(dir.Y, -dir.X) * dockedEntity.Entity.ColliderRadius * 0.5f + dir * dockedEntity.Entity.ColliderRadius * 1.25f;
             Vector2 p3 = dockedEntity.Entity.Position + new Vector2(-dir.Y, dir.X) * dockedEntity.Entity.ColliderRadius * 0.5f + dir * dockedEntity.Entity.ColliderRadius * 1.25f;
             Vector2 o1 = Vector2.Zero;
@@ -1212,7 +1212,7 @@ public class Player : Entity
             float a1 = Util.ToAngle(p2 - p1);
             float a2 = Util.ToAngle(p4 - p3);
 
-            if(!(dockedEntity.Entity.Position.X + dockedEntity.Entity.ColliderRadius * 1.35f > menuPosition.X - sz.X && dockedEntity.Entity.Position.X - dockedEntity.Entity.ColliderRadius * 1.35f < menuPosition.X + sz.X 
+            if (!(dockedEntity.Entity.Position.X + dockedEntity.Entity.ColliderRadius * 1.35f > menuPosition.X - sz.X && dockedEntity.Entity.Position.X - dockedEntity.Entity.ColliderRadius * 1.35f < menuPosition.X + sz.X
                 && dockedEntity.Entity.Position.Y + dockedEntity.Entity.ColliderRadius * 1.35f > menuPosition.Y - sz.Y && dockedEntity.Entity.Position.Y - dockedEntity.Entity.ColliderRadius * 1.35f < menuPosition.Y + sz.Y))
             {
                 _spriteBatch.Draw(Engine.Line, (p1+p2)/2, null, Color.Cyan * 0.25f, a1, Vector2.One/2, new Vector2((int)MathF.Round(UIManager.UIScale), (int)MathF.Round((p2 - p1).Length())), 0, 0);
@@ -1258,7 +1258,7 @@ public class Player : Entity
             return;
         }
         float time = (60 - deathCd) / 10;
-        float max = 6;
+        const float max = 6;
         float count = Math.Clamp(time, 0, max);
         angle = 0;
         for (float i = 0; i < count * 50; i++)
@@ -1268,7 +1268,7 @@ public class Player : Entity
             angle += MathF.PI / 3;
             ParticleManager.Add(new Particle(Assets.Get(Sprites.Dot), Util.ToUnitVector(angle + time) * 100 * (ratio + 0.1f) + Position + Velocity, angle + time, new Color(col.X / 255, col.Y / 255, col.Z / 255)));
         }
-        ParticleManager.Add(new Particle(null, Position + new Vector2(0, 25), 0, Color.Orange) { drawText = $"Warp out: {MathF.Round((deathCd) * 10) / 10} seconds" });
+        ParticleManager.Add(new Particle(null, Position + new Vector2(0, 25), 0, Color.Orange) { drawText = $"Warp out: {MathF.Round(deathCd * 10) / 10} seconds" });
     }
     public string Serialize()
     {
@@ -1296,13 +1296,13 @@ public class Player : Entity
 }
 public static class RandomEffect
 {
-    private static List<Action<Player>> effects = [
-        delegate(Player _player) { _player.Explode(20, 100); }, //Explosion
-        delegate(Player _player) { _player.Statuses.ApplyStatus(new Fire(3, Color.Wheat)); }, //Burn
-        delegate(Player _player) { foreach(var module in _player.modules) { module.Value.OnAbility(); } }, //Misfire
-        delegate(Player _player) { _player.GetComponent<Stealth>().RevealDuration = 2; }, //Reveal
-        delegate(Player _player) { _player.Disable(); }, //Disable
-        delegate(Player _player) { _player.Statuses.ApplyStatus(new Healing(2)); }, //Heal
+    private static readonly List<Action<Player>> effects = [
+        ((_player) => _player.Explode(20, 100)), //Explosion
+        ((_player) => _player.Statuses.ApplyStatus(new Fire(3, Color.Wheat))), //Burn
+        ((_player) => { foreach(var module in _player.modules) { module.Value.OnAbility(); } }), //Misfire
+        ((_player) => _player.GetComponent<Stealth>().RevealDuration = 2), //Reveal
+        ((_player) => _player.Disable()), //Disable
+        ((_player) => _player.Statuses.ApplyStatus(new Healing(2))), //Heal
     ];
     public static void ApplyRandomEffect(Player _player)
     {

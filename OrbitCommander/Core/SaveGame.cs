@@ -202,7 +202,7 @@ public class SaveGame
             }
             else
             {
-                inv.Append($"{{}},");
+                inv.Append("{},");
             }
         }
         foreach (var item in MissionSelectInventory)
@@ -213,7 +213,7 @@ public class SaveGame
             }
             else
             {
-                globalInv.Append($"{{}},");
+                globalInv.Append("{},");
             }
         }
         foreach (var item in QueuedItems)
@@ -223,12 +223,12 @@ public class SaveGame
         inv.Remove(inv.Length - 1, 1);
         globalInv.Remove(globalInv.Length - 1, 1);
         queueables.Remove(queueables.Length - 1, 1);
-        return $"{Name},{""},{System},{CurrentMissionIndex},{giveWeapon},{{{string.Join(",", CompletedMissions)}}},{Player.Serialize()},{{{inv}}},{{{globalInv}}},{{{queueables}}},{FleetSystem}";
+        return $"{Name},,{System},{CurrentMissionIndex},{giveWeapon},{{{string.Join(",", CompletedMissions)}}},{Player.Serialize()},{{{inv}}},{{{globalInv}}},{{{queueables}}},{FleetSystem}";
     }
 }
 public class LoadLogger
 {
-    private List<(int index, Exception error)> exceptions = [];
+    private readonly List<(int index, Exception error)> exceptions = [];
     public void Try(Action _assignment, int _index)
     {
         try
