@@ -123,7 +123,7 @@ public class AssembleObjective(Planet _planet, Vector2 _offset, Vector2 _velocit
 
     public override void IdleActivity(Entity _entity)
     {
-        if(Vector2.Distance(_entity.Position, _planet.Position + _offset) > 100)
+        if(Vector2.Distance(_entity.Position, _planet.Position + _offset) > 50)
         {
             _entity.GoToPosition(_planet.Position + _offset, 5);
         }

@@ -4896,6 +4896,7 @@ public class Entity : IMissionComponent
         float attackDronesMade = 0;
         int shotsFired = 0;
         int prevHealth = Health;
+        int currentType = 1;
         List<Entity> attackDrones =
         [
             NewSniper(Position, Velocity, 0, Team),
@@ -4911,6 +4912,8 @@ public class Entity : IMissionComponent
             drone.AddComponent(commands);
         }
         Entity repairer(Vector2 _position, Vector2 _velocity, float _angle, Team _team) => NewRepairer(_position, _velocity, _angle, attackDrones, supportDrones, commands, _team);
+        Entity turret(Vector2 _position, Vector2 _velocity, float _angle, Team _team) => NewTurret(_position, _velocity, _angle, _team);
+        Entity miner(Vector2 _position, Vector2 _velocity, float _angle, Team _team) => NewMiner(_position, _velocity, _angle, _team);
         foreach (var drone in supportDrones)
         {
             Engine.SaveGame.CurrentMission.Add(drone);
@@ -5008,14 +5011,32 @@ public class Entity : IMissionComponent
             if (CD[0] <= 0)
             {
                 var landModules = Engine.SaveGame.CurrentMission.Entities.Where(x => x.HasTag(Tags.IsInfrastructure));
-                var planets = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).OrderBy(x => Vector2.Distance(Position, x.Position)).ToList();
+                var planets = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).OrderBy(_ => Util.Random.Next()).ToList();
                 for(int i = 0; i < planets.Count; i++)
                 {
                     var randomAngle = Util.Random.NextSingle() * MathF.Tau;
                     Vector2 pos = planets[i].Position + Util.ToUnitVector(randomAngle) * planets[i].ColliderRadius;
-                    if(!landModules.Any(x => Vector2.Distance(x.Position, pos) < 100 * (IsFriendly(x) ? 1 : 3)))
+                    if(!landModules.Any(x => Vector2.Distance(x.Position, pos) < 100 * (IsFriendly(x) ? 1 : 10)))
                     {
-                        commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, repairer));
+                        switch (currentType)
+                        {
+                            case 1:
+                                commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, repairer));
+                            break;
+                            case 2:
+                                commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, turret));
+                            break;
+                            case 3:
+                                commands.AddObjective(new AssembleObjective(planets[i] as Planet, pos, Vector2.Zero, miner));
+                            break;
+                            default:
+                            break;
+                        }
+                        currentType++;
+                        if (currentType > 3)
+                        {
+                            currentType = 1;
+                        }
                     }
                     else
                     {
