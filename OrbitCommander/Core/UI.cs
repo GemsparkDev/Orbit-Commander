@@ -110,13 +110,13 @@ public static class UI
     //Mission Select Menu
     public static Decal MissionName { get; } = new Decal(new Vector2(0, -30), Assets.Rasterforge, "Name", Color.White, 10, MissionSelect, [0]);
     public static Decal MissionDescription { get; } = new Decal(new Vector2(0, -15), Assets.Rasterforge, "Description", Color.Gray, 3f, MissionSelect, [0]);
-    public static Button PrevMission { get; } = new Button(new Vector2(-75, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Prev", Color.LightBlue, 10, MissionSelect, [0]);
-    public static Button NextMission { get; } = new Button(new Vector2(75, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Next", Color.LightBlue, 10, MissionSelect, [0]);
-    public static Button SelectMission { get; } = new Button(new Vector2(0, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Launch!", Color.Yellow, 10, MissionSelect, [0]);
+    public static Button PrevMission { get; } = new Button(new Vector2(-75, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Prev", Color.LightBlue, 6, MissionSelect, [0]);
+    public static Button NextMission { get; } = new Button(new Vector2(75, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Next", Color.LightBlue, 6, MissionSelect, [0]);
+    public static Button SelectMission { get; } = new Button(new Vector2(0, 20), Assets.Get(Sprites.Button), Assets.Rasterforge, "Launch!", Color.Yellow, 6, MissionSelect, [0]);
     public static Decal IsComplete { get; } = new Decal(new Vector2(0, 45), Assets.Rasterforge, "Not Complete", Color.Red, 10, MissionSelect, [0]);
-    public static Button SaveButton { get; } = new Button(new Vector2(0, -60), Assets.Get(Sprites.WideButton), Assets.Rasterforge, "Save & Exit", Color.LightBlue, 10, MissionSelect, [0]);
+    public static Button SaveButton { get; } = new Button(new Vector2(0, -60), Assets.Get(Sprites.WideButton), Assets.Rasterforge, "Save & Exit", Color.LightBlue, 6, MissionSelect, [0]);
     public static Decal AlertText { get; } = new Decal(new Vector2(0, 60), Assets.Rasterforge, "", Color.Yellow, 10, MissionSelect, [0]);
-    public static Button ExitWithoutSave { get; } = new Button(new Vector2(0, -80), Assets.Get(Sprites.WideButton), Assets.Rasterforge, "Exit", Color.White, 10, MissionSelect, [0]);
+    public static Button ExitWithoutSave { get; } = new Button(new Vector2(0, -80), Assets.Get(Sprites.WideButton), Assets.Rasterforge, "Exit", Color.White, 6, MissionSelect, [0]);
     public static Button CreateFuse { get; } = new Button(new Vector2(-85, -45), Assets.Get(Sprites.Button), Assets.Rasterforge, "Queue Fuse", Color.Yellow, 10, MissionSelect, [1]);
     public static Button SmeltScrap { get; } = new Button(new Vector2(-85, -15), Assets.Get(Sprites.Button), Assets.Rasterforge, "Queue Smelt", Color.Yellow, 10, MissionSelect, [1]);
     public static Button RepairModule { get; } = new Button(new Vector2(-85, 15), Assets.Get(Sprites.Button), Assets.Rasterforge, "Queue Module", Color.Yellow, 10, MissionSelect, [1]);

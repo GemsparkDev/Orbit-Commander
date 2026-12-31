@@ -20,7 +20,7 @@ public class Mission
     public static float StealthThreshold { get; } = 0.75f;
     public static readonly List<(MissionData data, Func<Mission> instance)> missions =
     [
-        (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 800, [], 0, 2000, 0),
+        (new MissionData("Crash Landing","The crash landing site. Objective: Explore the system.", 160, 1000, [], 0, 3000, 0),
         () => {Entity m;
         return new Mission([
             new Planet(new Vector2(2000, 0), Planet.GetOrbitalVelocity(new Vector2(2000, 0), Vector2.Zero, 20000), 500, 3f, false, Color.Cyan),

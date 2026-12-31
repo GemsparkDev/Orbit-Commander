@@ -3,6 +3,9 @@ kll;# Lagrange Commander
 Lagrange Commander is a game made using C# in monogame. It is a 2D top down wave based shooter where you must repair and upgrade your ship by salvaging from enemies you defeat. It features realistic N-Body gravitation, which affects all entities and projectiles.
   
 # Changelog
+0.10.6.4 - 12/30/2026
+ - Fixed some MissionSelect UI text being too large.
+ - Fixed the pickup drone dropping too low.
 0.10.6.3 - 12/29/2026
  - The control center will now randomly select either the repair facility, turret, or miner to construct.
  - The control center can randomly assemble on any planet, instead of the closest one.
