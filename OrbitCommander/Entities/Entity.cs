@@ -135,7 +135,22 @@ public class Entity : IMissionComponent
         //{
             //return;
         //}
-        var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetAcceleration() * 15f);
+        Planet planetSOI = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).MinBy(x => Vector2.Distance(Position, x.Position) / (x as Planet).ColliderRadius) as Planet;
+        var relativeVel = Velocity - planetSOI.Velocity;
+        float distance = Vector2.Distance(_position, Position);
+        Vector2 closestPoint = 
+        if (distance < )
+        {
+
+        }
+        if (distance > 100)
+        {
+            var normalVector = Vector2.Normalize(Position - planetSOI.Position);
+            var orbitRadius = normalVector * (planetSOI.ColliderRadius * 1.2f + ColliderRadius);
+            var orbitalVelocity = planetSOI.GetOrbitalVelocity(orbitRadius);
+            var targetVector = Vector2.Normalize(orbitalVelocity * new Vector2(normalVector.Y, normalVector.X) + orbitRadius - Position);
+        }
+        //var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetAcceleration() * 15f);
         Velocity += targetVector * speed * Engine.DeltaSeconds * 10;
     }
     public Vector2 GetAcceleration() => Util.GetAcceleration(Position);
