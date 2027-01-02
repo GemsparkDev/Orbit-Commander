@@ -127,31 +127,52 @@ public class Entity : IMissionComponent
             Angle += _maxSpeed * (angleDiff + 0.25f);
         }
     }
-    public void GoToPosition(Vector2 _position, float speed)
+    public void GoToPosition(Vector2 _position, float _speed)
     {
-        //var collider = Engine.SaveGame.CurrentMission.IsColliding(Position, _position - Position, ColliderRadius, false, out float _);
-        //TODO: Implement A# algorithm
-        //if (collider != null)
-        //{
-            //return;
-        //}
-        Planet planetSOI = Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet).MinBy(x => Vector2.Distance(Position, x.Position) / (x as Planet).ColliderRadius) as Planet;
-        var relativeVel = Velocity - planetSOI.Velocity;
-        float distance = Vector2.Distance(_position, Position);
-        Vector2 closestPoint = 
-        if (distance < )
+        float acceleration = _speed * 10;
+        var planets = (List<Planet>)Engine.SaveGame.CurrentMission.Entities.Where(x => x is Planet);
+        Planet currentSOI = planets.MinBy(x => Vector2.Distance(Position, x.Position) / x.ColliderRadius);
+        Planet targetSOI = planets.MinBy(x => Vector2.Distance(_position, x.Position) / x.ColliderRadius);
+        var relativeVel = Velocity - currentSOI.Velocity;
+        var p1 = _position - Position;
+        var p2 = Velocity;
+        var f = Vector2.Dot(p1, p2) / p2.LengthSquared();
+        var speed = Velocity.Length();
+        Vector2 closestPoint = Position + Velocity * f;
+        float targetDistance = Vector2.Distance(_position, Position);
+        float closestDistance = Vector2.Distance(closestPoint, Position);
+        float estimatedDestination = Vector2.Distance(closestPoint, _position);
+        Vector2 targetVector = Vector2.Zero;
+        if (estimatedDestination > 25 || targetDistance > 200)
         {
-
+            var normalVector = Vector2.Normalize(Position - currentSOI.Position);
+            var orbitVector = new Vector2(normalVector.Y, -normalVector.X);
+            var orbitRadius = normalVector * (currentSOI.ColliderRadius * 1.2f + ColliderRadius);
+            var orbitalVelocity = currentSOI.GetOrbitalVelocity(orbitRadius);
+            var r = Vector2.Distance(Position, currentSOI.Position);
+            if (Vector2.Dot(Velocity, orbitVector) < orbitalVelocity && r < currentSOI.ColliderRadius * 1.25f)
+            {
+                targetVector = Vector2.Normalize(orbitalVelocity * orbitVector - Velocity + orbitRadius - Position + currentSOI.Position);
+            }
+            if (Vector2.Dot(_position - currentSOI.Position, Position - currentSOI.Position) / Vector2.Distance(Position, currentSOI.Position) / Vector2.Distance(_position, currentSOI.Position) < -0.9f)
+            {
+                var semimajor = (_position - Position).Length() / 2;
+                orbitalVelocity = MathF.Sqrt(currentSOI.mass * (2 / Vector2.Distance(currentSOI.Position, Position) - 1 / semimajor));
+                targetVector = Vector2.Normalize(orbitalVelocity * orbitVector - Velocity);
+            }
+            if (Vector2.Dot(_position - Position, Velocity) > 0 && targetDistance < 300)
+            {
+                Vector2 direction = Vector2.Normalize(_position - Position);
+                direction = new Vector2(direction.Y, -direction.X);
+                targetVector = -direction * MathF.Sign(Vector2.Dot(Velocity, direction));
+            }
         }
-        if (distance > 100)
+        if (Single.IsNaN(targetVector.X) || float.IsNaN(targetVector.Y))
         {
-            var normalVector = Vector2.Normalize(Position - planetSOI.Position);
-            var orbitRadius = normalVector * (planetSOI.ColliderRadius * 1.2f + ColliderRadius);
-            var orbitalVelocity = planetSOI.GetOrbitalVelocity(orbitRadius);
-            var targetVector = Vector2.Normalize(orbitalVelocity * new Vector2(normalVector.Y, normalVector.X) + orbitRadius - Position);
+            targetVector = Vector2.Zero;
         }
         //var targetVector = Vector2.Normalize(Vector2.Normalize(_position - Position) + GetAcceleration() * 15f);
-        Velocity += targetVector * speed * Engine.DeltaSeconds * 10;
+        Velocity += targetVector * acceleration * Engine.DeltaSeconds;
     }
     public Vector2 GetAcceleration() => Util.GetAcceleration(Position);
     public void DrawLine(float _angle, float _cooldown, float _maxCooldown)
